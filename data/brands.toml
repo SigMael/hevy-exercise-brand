@@ -1,0 +1,105 @@
+# Commercial strength equipment brands, as people write them in exercise titles.
+#
+# `aliases` are matched as whole words, case and accents ignored: "Life Fitness",
+# "LifeFitness™" and "life-fitness" all match the alias "life fitness" or "lifefitness".
+# `weak_aliases` are also everyday words ("hammer" is a grip, "prime" an adjective): they only
+# count as the brand inside parentheses or at the very end of a title, never next to a word
+# that gives them their everyday meaning (see `title.rs`).
+
+[[brand]]
+id = "technogym"
+name = "Technogym"
+aliases = ["technogym", "techno gym"]
+
+[[brand]]
+id = "life-fitness"
+name = "Life Fitness"
+aliases = ["life fitness", "lifefitness"]
+
+[[brand]]
+id = "hammer-strength"
+name = "Hammer Strength"
+aliases = ["hammer strength", "hammerstrength"]
+weak_aliases = ["hammer"]
+
+[[brand]]
+id = "matrix"
+name = "Matrix"
+aliases = ["matrix", "matrix fitness"]
+
+[[brand]]
+id = "gym80"
+name = "gym80"
+aliases = ["gym80", "gym 80"]
+
+[[brand]]
+id = "nautilus"
+name = "Nautilus"
+aliases = ["nautilus"]
+
+[[brand]]
+id = "cybex"
+name = "Cybex"
+aliases = ["cybex"]
+
+[[brand]]
+id = "precor"
+name = "Precor"
+aliases = ["precor"]
+
+[[brand]]
+id = "panatta"
+name = "Panatta"
+aliases = ["panatta"]
+
+[[brand]]
+id = "star-trac"
+name = "Star Trac"
+aliases = ["star trac", "startrac"]
+
+[[brand]]
+id = "hoist"
+name = "Hoist"
+aliases = ["hoist"]
+
+[[brand]]
+id = "atlantis"
+name = "Atlantis"
+aliases = ["atlantis"]
+
+[[brand]]
+id = "prime"
+name = "Prime Fitness"
+aliases = ["prime fitness"]
+weak_aliases = ["prime"]
+
+[[brand]]
+id = "arsenal-strength"
+name = "Arsenal Strength"
+aliases = ["arsenal strength"]
+weak_aliases = ["arsenal"]
+
+[[brand]]
+id = "freemotion"
+name = "Freemotion"
+aliases = ["freemotion", "free motion"]
+
+[[brand]]
+id = "keiser"
+name = "Keiser"
+aliases = ["keiser"]
+
+[[brand]]
+id = "newtech"
+name = "Newtech"
+aliases = ["newtech"]
+
+[[brand]]
+id = "body-solid"
+name = "Body-Solid"
+aliases = ["body solid", "bodysolid"]
+
+[[brand]]
+id = "booty-builder"
+name = "Booty Builder"
+aliases = ["booty builder"]
