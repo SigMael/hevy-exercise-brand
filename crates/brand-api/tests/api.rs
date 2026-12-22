@@ -272,3 +272,72 @@ async fn refuses_requests_that_bypass_cloudfront() {
     assert_eq!(direct.status(), StatusCode::FORBIDDEN);
     assert_eq!(through_cloudfront.status(), StatusCode::SEE_OTHER);
 }
+
+#[tokio::test]
+async fn gives_the_history_of_a_movement_machine_by_machine() {
+    let mut test = TestApp::start().await;
+    test.connect(3600).await;
+    test.mount_templates("access-1").await;
+    let history = |template: &str, sets: Value| {
+        Mock::given(method("GET"))
+            .and(path(format!("/v1/exercise_history/{template}")))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(json!({ "exercise_history": sets })),
+            )
+            .expect(1)
+    };
+    history(
+        "c-1",
+        json!([
+            { "workout_id": "w2", "workout_title": "Push", "workout_start_time": "2026-11-10T18:00:00Z",
+              "exercise_template_id": "c-1", "weight_kg": 60.0, "reps": 10, "set_type": "normal" },
+            { "workout_id": "w2", "workout_title": "Push", "workout_start_time": "2026-11-10T18:00:00Z",
+              "exercise_template_id": "c-1", "weight_kg": 30.0, "reps": 12, "set_type": "warmup" }
+        ]),
+    )
+    .mount(&test.hevy)
+    .await;
+    history(
+        "7EB3F7C3",
+        json!([
+            { "workout_id": "w1", "workout_title": "Push", "workout_start_time": "2026-11-03T18:00:00Z",
+              "exercise_template_id": "7EB3F7C3", "weight_kg": 70.0, "reps": 8, "set_type": "normal" }
+        ]),
+    )
+    .mount(&test.hevy)
+    .await;
+
+    let response = test.get("/api/groups/chest%20press/history").await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body = json_body(response).await;
+    assert_eq!(body["base"], "Chest Press");
+    let machines = body["machines"].as_array().unwrap();
+    assert_eq!(machines.len(), 2);
+    assert_eq!(machines[0]["template_id"], "c-1");
+    assert_eq!(machines[0]["brand"]["brand_name"], "Nautilus");
+    assert_eq!(machines[0]["last"]["top_set"]["weight_kg"], 60.0);
+    assert_eq!(machines[1]["built_in"], true);
+    let sessions: Vec<&str> = body["sessions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["workout_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(sessions, ["w1", "w2"]);
+    assert!(
+        !body.to_string().contains("Push"),
+        "workout titles stay private"
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_movement_is_not_found() {
+    let mut test = TestApp::start().await;
+    test.connect(3600).await;
+    test.mount_templates("access-1").await;
+
+    let response = test.get("/api/groups/nothing%20here/history").await;
+
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}

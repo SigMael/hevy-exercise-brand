@@ -9,6 +9,10 @@ export class Api {
 
   readonly duplicatesUrl = 'api/duplicates';
 
+  historyUrl(groupKey: string): string {
+    return `api/groups/${encodeURIComponent(groupKey)}/history`;
+  }
+
   forgetMe(): Observable<void> {
     return this.http.delete<void>('api/me');
   }

@@ -1,0 +1,66 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.back {
+  color: var(--link);
+  font-size: 14px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  padding: 8px 8px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+tbody th {
+  font-weight: 600;
+}
+
+.title {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+td {
+  white-space: nowrap;
+}
+
+.never {
+  color: var(--text-secondary);
+}
+
+.note {
+  margin: 12px 0 0;
+}

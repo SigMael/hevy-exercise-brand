@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 import { TranslatePipe } from '../../core/i18n';
 import { BrandGroup } from '../../core/models';
 
 /** One movement and its copies, one per machine brand. */
 @Component({
   selector: 'app-group-card',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let g = group();
@@ -39,6 +41,7 @@ import { BrandGroup } from '../../core/models';
           </li>
         }
       </ul>
+      <a class="open" [routerLink]="['/groups', g.key]">{{ 'history.open' | t }} →</a>
     </article>
   `,
   styles: `
@@ -83,6 +86,12 @@ import { BrandGroup } from '../../core/models';
     }
     .line {
       font-weight: 400;
+    }
+    .open {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--link);
+      font-weight: 600;
     }
   `,
 })

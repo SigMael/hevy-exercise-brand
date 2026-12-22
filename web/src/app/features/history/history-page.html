@@ -1,0 +1,64 @@
+<a class="back" routerLink="/">← {{ 'history.back' | t }}</a>
+@switch (problem()) {
+  @case ('notConnected') {
+    <app-connect />
+  }
+  @case (null) {
+    @if (history.hasValue()) {
+      @let data = history.value();
+      <h1>{{ data.base }}</h1>
+      <section class="card">
+        <h2>{{ 'history.chartTitle' | t }}</h2>
+        <app-load-chart [machines]="data.machines" [sessions]="data.sessions" />
+      </section>
+
+      <section class="card">
+        <h2>{{ 'history.lastTitle' | t }}</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'history.machine' | t }}</th>
+              <th scope="col">{{ 'history.last' | t }}</th>
+              <th scope="col">{{ 'history.best' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (machine of data.machines; track machine.template_id; let i = $index) {
+              <tr>
+                <th scope="row">
+                  <span class="swatch" [style.background]="color(i)"></span>
+                  {{ label(machine) }}
+                  <span class="title">{{ machine.title }}</span>
+                </th>
+                @if (machine.last; as last) {
+                  <td>
+                    {{ topSet(last.top_set) }}
+                    <span class="title">{{ day(last.start_time) }}</span>
+                  </td>
+                  <td>{{ topSet(machine.best) }}</td>
+                } @else {
+                  <td colspan="2" class="never">{{ 'history.never' | t }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="note">{{ 'history.sessions' | t: { n: data.sessions.length } }}</p>
+      </section>
+    } @else {
+      <p class="state">{{ 'duplicates.loading' | t }}</p>
+    }
+  }
+  @case ('notFound') {
+    <p class="state">{{ 'history.notFound' | t }}</p>
+  }
+  @default {
+    @let failure = problem()!;
+    @if (failure !== 'notConnected') {
+      <div class="card" role="alert">
+        <p>{{ problemKey(failure) | t }}</p>
+        <button type="button" (click)="history.reload()">{{ 'problem.retry' | t }}</button>
+      </div>
+    }
+  }
+}

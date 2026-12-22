@@ -29,7 +29,8 @@ exercise notes; workouts and routines can be updated, which makes tagging and me
 ## Layout
 
 - `crates/brand-engine`: brand detection in titles and grouping of duplicates (pure Rust, no I/O).
-- `crates/brand-api`: HTTP API (axum): Hevy OAuth and `GET /api/duplicates`. Runs on AWS Lambda,
+- `crates/brand-api`: HTTP API (axum): Hevy OAuth, `GET /api/duplicates` and
+  `GET /api/groups/{key}/history` (one movement, machine by machine). Runs on AWS Lambda,
   or as a plain server locally.
 - `web`: Angular front.
 - `infra`: AWS CDK in Java: CloudFront, S3, Lambda, DynamoDB, SSM, a budget alert.

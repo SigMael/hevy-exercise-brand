@@ -41,3 +41,42 @@ export interface StandardExercise {
   template_id: string;
   title: string;
 }
+
+/** `GET /api/groups/{key}/history`. */
+export interface GroupHistory {
+  key: string;
+  base: string;
+  /** The copies, then the built-in Hevy exercise if there is one. */
+  machines: Machine[];
+  /** Oldest first, all machines together. */
+  sessions: Session[];
+}
+
+export interface Machine {
+  template_id: string;
+  title: string;
+  brand: BrandMatch | null;
+  built_in: boolean;
+  sessions: number;
+  last: LastTime | null;
+  best: TopSet | null;
+}
+
+export interface LastTime {
+  start_time: string;
+  top_set: TopSet;
+}
+
+/** The heaviest set of a session. Weight is null for bodyweight exercises. */
+export interface TopSet {
+  weight_kg: number | null;
+  reps: number | null;
+}
+
+export interface Session {
+  workout_id: string;
+  start_time: string;
+  template_id: string;
+  working_sets: number;
+  top_set: TopSet;
+}

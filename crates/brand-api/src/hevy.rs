@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use brand_engine::ExerciseTemplate;
+use brand_engine::{ExerciseTemplate, HistorySet};
 use futures_util::future::try_join_all;
 use reqwest::{Response, StatusCode, Url, header};
 use serde::Deserialize;
@@ -48,6 +48,11 @@ pub struct TokenGrant {
 struct TemplatePage {
     page_count: u32,
     exercise_templates: Vec<ExerciseTemplate>,
+}
+
+#[derive(Deserialize)]
+struct ExerciseHistory {
+    exercise_history: Vec<HistorySet>,
 }
 
 #[derive(Clone)]
@@ -115,6 +120,27 @@ impl HevyClient {
             }
         }
         Ok(templates)
+    }
+
+    /// Every set ever logged on one exercise, warm-ups included.
+    pub async fn exercise_history(
+        &self,
+        access_token: &str,
+        template_id: &str,
+    ) -> Result<Vec<HistorySet>, HevyError> {
+        let mut url = Url::parse(&format!("{}/v1/exercise_history/", self.api_url))
+            .expect("valid Hevy API URL");
+        url.path_segments_mut()
+            .expect("an absolute URL")
+            .pop_if_empty()
+            .push(template_id);
+        let response = send_patiently(self.http.get(url).bearer_auth(access_token)).await?;
+        // An exercise never logged may have no history at all.
+        if response.status() == StatusCode::NOT_FOUND {
+            return Ok(Vec::new());
+        }
+        let history: ExerciseHistory = parse(response).await?;
+        Ok(history.exercise_history)
     }
 
     async fn templates_page(

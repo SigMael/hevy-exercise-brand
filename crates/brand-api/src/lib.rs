@@ -3,6 +3,7 @@
 //!
 //! - `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`: Hevy OAuth and session.
 //! - `GET /api/duplicates`: the user's brand duplicates, read live from Hevy, never stored.
+//! - `GET /api/groups/{key}/history`: one duplicated movement's sessions, machine by machine.
 //! - `DELETE /api/me`: forgets the user (their tokens are all we keep).
 //!
 //! Nothing is written to Hevy yet.
@@ -13,6 +14,7 @@ mod duplicates;
 mod dynamo;
 mod error;
 mod hevy;
+mod history;
 mod store;
 mod tokens;
 
@@ -33,6 +35,7 @@ pub use config::{Config, ConfigError, PARAMETER_NAMES, from_ssm};
 pub use duplicates::Duplicates;
 pub use dynamo::DynamoStore;
 pub use hevy::HevyClient;
+pub use history::GroupHistory;
 pub use store::{MemoryStore, StoreError, Tokens, UserStore};
 
 #[derive(Clone)]
@@ -75,6 +78,7 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/callback", get(auth::callback))
         .route("/auth/logout", post(auth::logout))
         .route("/api/duplicates", get(duplicates::duplicates))
+        .route("/api/groups/{key}/history", get(history::history))
         .route("/api/me", delete(auth::forget_me))
         .layer(middleware::from_fn_with_state(
             state.clone(),

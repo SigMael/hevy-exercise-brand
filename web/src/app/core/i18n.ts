@@ -33,6 +33,25 @@ const EN = {
     'Next: keep one exercise per movement, with the brand noted on each workout. Nothing will be changed in Hevy without your go-ahead.',
   'duplicates.loading': 'Reading your exercises in Hevy…',
 
+  'history.back': 'All duplicated movements',
+  'history.open': 'See the history',
+  'history.chartTitle': 'Heaviest set of each session',
+  'history.chartLabel': 'Heaviest set of each session over time, one line per machine',
+  'history.chartNote':
+    'One line per machine: a kilo on one brand is not a kilo on another, so lines are not compared, only followed.',
+  'history.noWeights': 'No weighted set logged on these machines.',
+  'history.topSet': '{kg} kg × {reps}',
+  'history.reps': '{reps} reps',
+  'history.lastTitle': 'Last time on each machine',
+  'history.machine': 'Machine',
+  'history.last': 'Last time',
+  'history.best': 'Best',
+  'history.never': 'Never logged',
+  'history.builtIn': 'Hevy built-in',
+  'history.sessions': '{n} {n|session|sessions} in all',
+  'history.notFound': 'This movement is no longer duplicated in your exercises.',
+
+  'problem.notFound': 'Nothing here any more.',
   'problem.offline': 'No connection. Check your network and try again.',
   'problem.hevyBusy': 'Hevy asks to slow down. Try again in a minute.',
   'problem.hevyDown': 'Hevy did not answer. Try again in a moment.',
@@ -78,6 +97,26 @@ const FR: Record<TranslationKey, string> = {
     'Prochaine étape : un seul exercice par mouvement, la marque notée sur chaque séance. Rien ne sera modifié dans Hevy sans votre accord.',
   'duplicates.loading': 'Lecture de vos exercices dans Hevy…',
 
+  'history.back': 'Tous les mouvements dupliqués',
+  'history.open': 'Voir l’historique',
+  'history.chartTitle': 'Série la plus lourde de chaque séance',
+  'history.chartLabel':
+    'Série la plus lourde de chaque séance dans le temps, une ligne par machine',
+  'history.chartNote':
+    'Une ligne par machine : un kilo sur une marque n’est pas un kilo sur une autre, les lignes se suivent sans se comparer.',
+  'history.noWeights': 'Aucune série avec charge sur ces machines.',
+  'history.topSet': '{kg} kg × {reps}',
+  'history.reps': '{reps} répétitions',
+  'history.lastTitle': 'Dernière fois sur chaque machine',
+  'history.machine': 'Machine',
+  'history.last': 'Dernière fois',
+  'history.best': 'Record',
+  'history.never': 'Jamais utilisée',
+  'history.builtIn': 'Exercice Hevy standard',
+  'history.sessions': '{n} {n|séance|séances} au total',
+  'history.notFound': 'Ce mouvement n’est plus dupliqué dans vos exercices.',
+
+  'problem.notFound': 'Il n’y a plus rien ici.',
   'problem.offline': 'Pas de connexion. Vérifiez le réseau et réessayez.',
   'problem.hevyBusy': 'Hevy demande de ralentir. Réessayez dans une minute.',
   'problem.hevyDown': 'Hevy n’a pas répondu. Réessayez dans un instant.',
@@ -110,6 +149,13 @@ export class I18n {
   private isOne(value: string | number | undefined): boolean {
     const n = typeof value === 'number' ? value : Number(value);
     return this.lang() === 'fr' ? Math.abs(n) < 2 : n === 1;
+  }
+
+  /** `62,5` in French, `62.5` in English, without useless decimals. */
+  number(value: number, maxFractionDigits = 1): string {
+    return new Intl.NumberFormat(this.lang(), { maximumFractionDigits: maxFractionDigits }).format(
+      value,
+    );
   }
 
   toggle(): void {

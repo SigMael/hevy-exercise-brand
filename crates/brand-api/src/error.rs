@@ -13,6 +13,8 @@ pub enum ApiError {
     NotConnected,
     #[error("{0}")]
     BadRequest(&'static str),
+    #[error("{0}")]
+    NotFound(&'static str),
     #[error(transparent)]
     Hevy(#[from] HevyError),
     #[error(transparent)]
@@ -28,6 +30,7 @@ impl IntoResponse for ApiError {
                 "no Hevy account connected",
             ),
             Self::BadRequest(message) => (StatusCode::BAD_REQUEST, "bad_request", *message),
+            Self::NotFound(message) => (StatusCode::NOT_FOUND, "not_found", *message),
             Self::Hevy(HevyError::RateLimited) => (
                 StatusCode::SERVICE_UNAVAILABLE,
                 "hevy_rate_limited",
