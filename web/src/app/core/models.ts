@@ -40,12 +40,15 @@ export interface BrandMatch {
 export interface StandardExercise {
   template_id: string;
   title: string;
+  thumbnail_url: string | null;
 }
 
 /** `GET /api/groups/{key}/history`. */
 export interface GroupHistory {
   key: string;
   base: string;
+  /** Picture of the built-in Hevy exercise, if there is one. */
+  thumbnail_url: string | null;
   /** The copies, then the built-in Hevy exercise if there is one. */
   machines: Machine[];
   /** Oldest first, all machines together. */
@@ -79,4 +82,13 @@ export interface Session {
   template_id: string;
   working_sets: number;
   top_set: TopSet;
+  /** Every set in the order logged, warm-ups included. */
+  sets: SetLine[];
+}
+
+export interface SetLine {
+  /** `warmup`, `normal`, `failure` or `dropset`. */
+  set_type: string;
+  weight_kg: number | null;
+  reps: number | null;
 }

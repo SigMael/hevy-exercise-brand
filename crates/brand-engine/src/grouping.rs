@@ -32,6 +32,7 @@ pub struct Variant {
 pub struct StandardExercise {
     pub template_id: String,
     pub title: String,
+    pub thumbnail_url: Option<String>,
 }
 
 impl BrandGroup {
@@ -63,6 +64,7 @@ pub fn group_by_brand(templates: &[ExerciseTemplate], catalog: &Catalog) -> Vec<
                     .or_insert_with(|| StandardExercise {
                         template_id: template.id.clone(),
                         title: template.title.clone(),
+                        thumbnail_url: template.thumbnail_url.clone(),
                     });
             }
             continue;
@@ -112,6 +114,7 @@ mod tests {
             id: id.to_string(),
             title: title.to_string(),
             is_custom,
+            thumbnail_url: None,
         }
     }
 
@@ -146,7 +149,8 @@ mod tests {
             result[0].standard,
             Some(StandardExercise {
                 template_id: "std".into(),
-                title: "Chest Press (Machine)".into()
+                title: "Chest Press (Machine)".into(),
+                thumbnail_url: None,
             })
         );
     }

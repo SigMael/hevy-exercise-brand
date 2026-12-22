@@ -43,7 +43,11 @@ describe('DuplicatesPage', () => {
         {
           key: 'chest press',
           base: 'Chest Press',
-          standard: { template_id: '7EB3F7C3', title: 'Chest Press (Machine)' },
+          standard: {
+            template_id: '7EB3F7C3',
+            title: 'Chest Press (Machine)',
+            thumbnail_url: null,
+          },
           variants: [
             {
               template_id: 'c-1',

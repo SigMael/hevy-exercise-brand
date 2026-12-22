@@ -5,26 +5,28 @@ another, so many Hevy users create one custom exercise per machine: "Leg Curl (T
 "Leg Curl Matrix", "Leg Curl (Cybex)"... Their history for one movement ends up split across
 several exercises, most of them without the right muscles, thumbnail or equipment.
 
-This project lets the brand be a tag on the exercise instead of a copy of it:
+This project shows how Hevy could let the brand be a choice on the exercise instead of a copy
+of it, using the user's own data, read-only:
 
 1. **Find the duplicates.** Read the user's exercises, recognise the brand in each title however
    it was written, and group the copies of one movement.
-2. **One history, coloured by machine.** See the whole progression of a movement, with the last
-   load used on each brand, since loads are not comparable from one brand to another.
-3. **Brand where you log.** Write the brand and the last load on it into the exercise notes of
-   routines, and suggest the brand for each new workout. Nothing is written without the user's
-   confirmation.
-4. **Optional merge.** Move past workouts onto one exercise (the built-in Hevy one when it
-   exists), the brand kept in the exercise notes, after a preview and with a backup.
+2. **One exercise page per movement, the machine picked on it.** A machine selector on the
+   exercise; last time, best set and session count for the machine chosen; the heaviest set of
+   each session over time, one line per machine, since loads are not comparable from one brand to
+   another; the history filtered by machine.
+3. **While logging.** A preview of the set table where "previous" comes from the last session
+   on the machine chosen, not from another brand's machine.
+
+Nothing is ever written to the user's Hevy account: it is a proposal of the feature, shown on
+real data.
 
 Built for the [Hevy Labs](https://www.hevyapp.com/labs/rules/) contest, *Best Utility*
 category. It is a separate project from [Muscle Map for Hevy](https://github.com/SigMael/hevy-muscle-map).
 
 ## What the Hevy API allows
 
-See [docs/design.md](docs/design.md). In short: exercise templates can be read and created but
-not edited or deleted, and they have no brand field, so the brand lives in this app and in
-exercise notes; workouts and routines can be updated, which makes tagging and merging possible.
+See [docs/design.md](docs/design.md). In short: exercise templates can be read but not edited,
+and they have no brand field, so the brand is read from the titles users already wrote.
 
 ## Layout
 

@@ -19,6 +19,8 @@ use crate::tokens::access_token;
 pub struct GroupHistory {
     pub key: String,
     pub base: String,
+    /// Picture of the built-in Hevy exercise, if there is one.
+    pub thumbnail_url: Option<String>,
     /// The copies first, in title order, then the built-in Hevy exercise if there is one.
     pub machines: Vec<Machine>,
     /// Oldest first.
@@ -73,6 +75,7 @@ pub async fn history(
         })
         .collect();
     Ok(Json(GroupHistory {
+        thumbnail_url: group.standard.and_then(|s| s.thumbnail_url),
         key: group.key,
         base: group.base,
         machines,

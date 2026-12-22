@@ -36,6 +36,16 @@ pub struct TopSet {
     pub reps: Option<u32>,
 }
 
+impl SetLine {
+    fn of(set: &HistorySet) -> Self {
+        Self {
+            set_type: set.set_type.clone(),
+            weight_kg: set.weight_kg,
+            reps: set.reps,
+        }
+    }
+}
+
 impl TopSet {
     fn of(set: &HistorySet) -> Self {
         Self {
@@ -51,6 +61,14 @@ impl TopSet {
     }
 }
 
+/// A set as it was logged.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SetLine {
+    pub set_type: String,
+    pub weight_kg: Option<f64>,
+    pub reps: Option<u32>,
+}
+
 /// The movement done once on one machine.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Session {
@@ -59,6 +77,8 @@ pub struct Session {
     pub template_id: String,
     pub working_sets: usize,
     pub top_set: TopSet,
+    /// Every set in the order logged, warm-ups included.
+    pub sets: Vec<SetLine>,
 }
 
 /// One machine's record: its sessions are in [`MovementHistory::sessions`].
@@ -94,7 +114,7 @@ pub fn movement_history(templates: &[(String, Vec<HistorySet>)]) -> MovementHist
 
     for (template_id, sets) in templates {
         let mut by_workout: BTreeMap<(&str, &str), Vec<&HistorySet>> = BTreeMap::new();
-        for set in sets.iter().filter(|set| set.is_working()) {
+        for set in sets {
             by_workout
                 .entry((&set.workout_start_time, &set.workout_id))
                 .or_default()
@@ -102,12 +122,20 @@ pub fn movement_history(templates: &[(String, Vec<HistorySet>)]) -> MovementHist
         }
         let own: Vec<Session> = by_workout
             .into_iter()
-            .map(|((start_time, workout_id), sets)| Session {
-                workout_id: workout_id.to_owned(),
-                start_time: start_time.to_owned(),
-                template_id: template_id.clone(),
-                working_sets: sets.len(),
-                top_set: heaviest(&sets),
+            .filter_map(|((start_time, workout_id), sets)| {
+                let working: Vec<&HistorySet> = sets
+                    .iter()
+                    .copied()
+                    .filter(|set| set.is_working())
+                    .collect();
+                (!working.is_empty()).then(|| Session {
+                    workout_id: workout_id.to_owned(),
+                    start_time: start_time.to_owned(),
+                    template_id: template_id.clone(),
+                    working_sets: working.len(),
+                    top_set: heaviest(&working),
+                    sets: sets.iter().map(|set| SetLine::of(set)).collect(),
+                })
             })
             .collect();
 
@@ -190,6 +218,12 @@ mod tests {
             .collect();
         assert_eq!(order, ["w1", "w2", "w3"]);
         assert_eq!(history.sessions[0].working_sets, 2);
+        let kinds: Vec<&str> = history.sessions[0]
+            .sets
+            .iter()
+            .map(|s| s.set_type.as_str())
+            .collect();
+        assert_eq!(kinds, ["warmup", "normal", "normal"]);
         assert_eq!(
             history.sessions[0].top_set,
             TopSet {

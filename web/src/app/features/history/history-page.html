@@ -6,44 +6,113 @@
   @case (null) {
     @if (history.hasValue()) {
       @let data = history.value();
-      <h1>{{ data.base }}</h1>
+      <p class="proposal">{{ 'exercise.proposal' | t }}</p>
+      <header class="exercise">
+        @if (data.thumbnail_url) {
+          <img [src]="data.thumbnail_url" alt="" width="64" height="64" />
+        }
+        <div>
+          <h1>{{ data.base }}</h1>
+          <p class="note">{{ 'exercise.replaces' | t: { n: data.machines.length } }}</p>
+        </div>
+      </header>
+      <app-machine-picker [machines]="data.machines" [(selected)]="selected" />
+
+      @if (machine(); as m) {
+        <section class="card stats">
+          <div>
+            <span class="stat-label">{{ 'history.last' | t }}</span>
+            <strong>{{ topSet(m.last?.top_set) }}</strong>
+            <span class="note">{{ day(m.last?.start_time) }}</span>
+          </div>
+          <div>
+            <span class="stat-label">{{ 'history.best' | t }}</span>
+            <strong>{{ topSet(m.best) }}</strong>
+          </div>
+          <div>
+            <span class="stat-label">{{ 'exercise.sessions' | t }}</span>
+            <strong>{{ m.sessions }}</strong>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>{{ 'exercise.whileLogging' | t }}</h2>
+          <app-logging-preview [exercise]="data.base" [machine]="m" [previous]="previous()" />
+        </section>
+      } @else {
+        <section class="card">
+          <h2>{{ 'history.lastTitle' | t }}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'history.machine' | t }}</th>
+                <th scope="col">{{ 'history.last' | t }}</th>
+                <th scope="col">{{ 'history.best' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (machine of data.machines; track machine.template_id; let i = $index) {
+                <tr>
+                  <th scope="row">
+                    <span class="swatch" [style.background]="color(i)"></span>
+                    {{ label(machine) }}
+                    <span class="title">{{ machine.title }}</span>
+                  </th>
+                  @if (machine.last; as last) {
+                    <td>
+                      {{ topSet(last.top_set) }}
+                      <span class="title">{{ day(last.start_time) }}</span>
+                    </td>
+                    <td>{{ topSet(machine.best) }}</td>
+                  } @else {
+                    <td colspan="2" class="never">{{ 'history.never' | t }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
       <section class="card">
         <h2>{{ 'history.chartTitle' | t }}</h2>
-        <app-load-chart [machines]="data.machines" [sessions]="data.sessions" />
+        <app-load-chart
+          [machines]="data.machines"
+          [sessions]="data.sessions"
+          [selected]="selected()"
+        />
       </section>
 
       <section class="card">
-        <h2>{{ 'history.lastTitle' | t }}</h2>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{{ 'history.machine' | t }}</th>
-              <th scope="col">{{ 'history.last' | t }}</th>
-              <th scope="col">{{ 'history.best' | t }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (machine of data.machines; track machine.template_id; let i = $index) {
-              <tr>
-                <th scope="row">
-                  <span class="swatch" [style.background]="color(i)"></span>
-                  {{ label(machine) }}
-                  <span class="title">{{ machine.title }}</span>
-                </th>
-                @if (machine.last; as last) {
-                  <td>
-                    {{ topSet(last.top_set) }}
-                    <span class="title">{{ day(last.start_time) }}</span>
-                  </td>
-                  <td>{{ topSet(machine.best) }}</td>
-                } @else {
-                  <td colspan="2" class="never">{{ 'history.never' | t }}</td>
+        <h2>{{ 'exercise.history' | t }}</h2>
+        @for (session of sessions(); track session.workout_id) {
+          <article class="session">
+            <header>
+              <span>{{ day(session.start_time) }}</span>
+              @if (!machine()) {
+                @if (machineOf(session.template_id); as m) {
+                  <span class="tag">
+                    <span
+                      class="swatch"
+                      [style.background]="color(machineIndex(session.template_id))"
+                    ></span>
+                    {{ label(m) }}
+                  </span>
                 }
-              </tr>
-            }
-          </tbody>
-        </table>
-        <p class="note">{{ 'history.sessions' | t: { n: data.sessions.length } }}</p>
+              }
+            </header>
+            <ol>
+              @for (set of session.sets; track $index; let i = $index) {
+                <li>
+                  <span class="marker">{{ markers(session.sets)[i] }}</span>
+                  {{ topSet(set) }}
+                </li>
+              }
+            </ol>
+          </article>
+        } @empty {
+          <p class="note">{{ 'history.never' | t }}</p>
+        }
       </section>
     } @else {
       <p class="state">{{ 'duplicates.loading' | t }}</p>

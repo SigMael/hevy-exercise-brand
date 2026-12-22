@@ -83,6 +83,7 @@ mod tests {
             id: id.into(),
             title: title.into(),
             is_custom,
+            thumbnail_url: None,
         }
     }
 

@@ -64,3 +64,94 @@ td {
 .note {
   margin: 12px 0 0;
 }
+
+.proposal {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.exercise {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.exercise img {
+  border-radius: 50%;
+  background: #ffffff;
+  object-fit: cover;
+}
+
+.exercise .note {
+  margin: 4px 0 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stats div {
+  display: grid;
+  gap: 2px;
+}
+
+.stat-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.stats strong {
+  font-size: 17px;
+}
+
+.stats .note {
+  margin: 0;
+}
+
+.session {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.session:last-child {
+  border-bottom: none;
+}
+
+.session header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 400;
+}
+
+.session ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  list-style: none;
+}
+
+.marker {
+  display: inline-block;
+  width: 20px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}

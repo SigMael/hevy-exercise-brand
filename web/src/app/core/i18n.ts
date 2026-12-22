@@ -30,11 +30,26 @@ const EN = {
   'duplicates.noBrand': 'no brand',
   'duplicates.empty': 'No exercise duplicated per brand: nothing to tidy up.',
   'duplicates.next':
-    'Next: keep one exercise per movement, with the brand noted on each workout. Nothing will be changed in Hevy without your go-ahead.',
+    'Open a movement to see it as Hevy could show it: one exercise, the machine picked on it. Nothing is ever changed in your Hevy account.',
   'duplicates.loading': 'Reading your exercises in Hevy…',
 
+  'exercise.proposal':
+    'Proposal: this exercise page as it could be in Hevy. One exercise per movement, the machine picked on it. Your data, read-only.',
+  'exercise.replaces': 'Replaces {n} {n|exercise|exercises} in your Hevy list',
+  'exercise.machine': 'Machine',
+  'exercise.allMachines': 'All machines',
+  'exercise.sessions': 'Sessions',
+  'exercise.whileLogging': 'While logging',
+  'exercise.set': 'Set',
+  'exercise.previous': 'Previous',
+  'exercise.reps': 'Reps',
+  'exercise.previousNote':
+    '“Previous” comes from your last session on {machine} ({date}), not from another machine.',
+  'exercise.previousNone':
+    'Never done on {machine}: no “previous” to mislead you with another machine’s loads.',
+  'exercise.history': 'History',
   'history.back': 'All duplicated movements',
-  'history.open': 'See the history',
+  'history.open': 'See it as one exercise',
   'history.chartTitle': 'Heaviest set of each session',
   'history.chartLabel': 'Heaviest set of each session over time, one line per machine',
   'history.chartNote':
@@ -94,11 +109,26 @@ const FR: Record<TranslationKey, string> = {
   'duplicates.noBrand': 'sans marque',
   'duplicates.empty': 'Aucun exercice dupliqué par marque : rien à ranger.',
   'duplicates.next':
-    'Prochaine étape : un seul exercice par mouvement, la marque notée sur chaque séance. Rien ne sera modifié dans Hevy sans votre accord.',
+    'Ouvrez un mouvement pour le voir comme Hevy pourrait le montrer : un seul exercice, la machine choisie dessus. Rien n’est jamais modifié dans votre compte Hevy.',
   'duplicates.loading': 'Lecture de vos exercices dans Hevy…',
 
+  'exercise.proposal':
+    'Proposition : cette page d’exercice telle qu’elle pourrait être dans Hevy. Un seul exercice par mouvement, la machine choisie dessus. Vos données, en lecture seule.',
+  'exercise.replaces': 'Remplace {n} {n|exercice|exercices} de votre liste Hevy',
+  'exercise.machine': 'Machine',
+  'exercise.allMachines': 'Toutes les machines',
+  'exercise.sessions': 'Séances',
+  'exercise.whileLogging': 'Pendant la séance',
+  'exercise.set': 'Série',
+  'exercise.previous': 'Précédent',
+  'exercise.reps': 'Rép.',
+  'exercise.previousNote':
+    '« Précédent » vient de votre dernière séance sur {machine} ({date}), pas d’une autre machine.',
+  'exercise.previousNone':
+    'Jamais faite sur {machine} : pas de « Précédent » trompeur repris d’une autre machine.',
+  'exercise.history': 'Historique',
   'history.back': 'Tous les mouvements dupliqués',
-  'history.open': 'Voir l’historique',
+  'history.open': 'Voir en un seul exercice',
   'history.chartTitle': 'Série la plus lourde de chaque séance',
   'history.chartLabel':
     'Série la plus lourde de chaque séance dans le temps, une ligne par machine',

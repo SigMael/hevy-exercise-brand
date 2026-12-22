@@ -70,33 +70,35 @@ const END_LABELS_SPACE = 150;
             </text>
           }
           @for (line of c.lines; track line.machine.template_id) {
-            <path class="line" [attr.d]="line.path" [attr.stroke]="line.color" />
-            @for (point of line.points; track point.session.workout_id) {
-              <circle
-                class="dot"
-                [attr.cx]="point.x"
-                [attr.cy]="point.y"
-                r="4"
-                [attr.fill]="line.color"
-              />
-              <circle
-                class="hit"
-                [attr.cx]="point.x"
-                [attr.cy]="point.y"
-                r="12"
-                (mouseenter)="hovered.set({ point, machine: line.machine })"
-              />
-            }
-            @if (endLabels()) {
-              <text
-                class="end-label"
-                [attr.x]="box().width - box().right + 10"
-                [attr.y]="line.labelY"
-                dominant-baseline="middle"
-              >
-                {{ label(line.machine) }}
-              </text>
-            }
+            <g [class.faded]="isFaded(line.machine)">
+              <path class="line" [attr.d]="line.path" [attr.stroke]="line.color" />
+              @for (point of line.points; track point.session.workout_id) {
+                <circle
+                  class="dot"
+                  [attr.cx]="point.x"
+                  [attr.cy]="point.y"
+                  r="4"
+                  [attr.fill]="line.color"
+                />
+                <circle
+                  class="hit"
+                  [attr.cx]="point.x"
+                  [attr.cy]="point.y"
+                  r="12"
+                  (mouseenter)="hovered.set({ point, machine: line.machine })"
+                />
+              }
+              @if (endLabels()) {
+                <text
+                  class="end-label"
+                  [attr.x]="box().width - box().right + 10"
+                  [attr.y]="line.labelY"
+                  dominant-baseline="middle"
+                >
+                  {{ label(line.machine) }}
+                </text>
+              }
+            </g>
           }
         </svg>
         @if (hovered(); as h) {
@@ -167,6 +169,9 @@ const END_LABELS_SPACE = 150;
       stroke-linejoin: round;
       stroke-linecap: round;
     }
+    .faded {
+      opacity: 0.2;
+    }
     .dot {
       stroke: var(--surface-1);
       stroke-width: 2;
@@ -201,6 +206,8 @@ export class LoadChart {
 
   readonly machines = input.required<Machine[]>();
   readonly sessions = input.required<Session[]>();
+  /** A machine's template id to bring forward, the others faded; `all` for none. */
+  readonly selected = input('all');
 
   /** The chart is drawn at its real width, so that its text keeps its size on a phone. */
   private readonly width = signal(640);
@@ -227,6 +234,10 @@ export class LoadChart {
     });
     afterNextRender(() => observer.observe(host));
     inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  protected isFaded(machine: Machine): boolean {
+    return this.selected() !== 'all' && this.selected() !== machine.template_id;
   }
 
   protected label(machine: Machine): string {

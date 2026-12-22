@@ -22,6 +22,7 @@ function session(id: string, day: number, kg: number | null): Session {
     template_id: id,
     working_sets: 3,
     top_set: { weight_kg: kg, reps: 10 },
+    sets: [],
   };
 }
 

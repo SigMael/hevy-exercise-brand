@@ -1,20 +1,39 @@
 import { httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Api } from '../../core/api';
 import { I18n, TranslatePipe } from '../../core/i18n';
-import { GroupHistory, Machine, TopSet } from '../../core/models';
+import { GroupHistory, Machine, SetLine, TopSet } from '../../core/models';
 import { problemKey, problemOf } from '../../core/problem';
 import { ConnectPanel } from '../connect/connect';
+import {
+  ALL_MACHINES,
+  defaultMachine,
+  previousOn,
+  sessionsOn,
+  setMarkers,
+} from './exercise-page.model';
 import { LoadChart } from './load-chart';
 import { machineColor } from './load-chart.model';
+import { LoggingPreview } from './logging-preview';
+import { MachinePicker } from './machine-picker';
 import { machineLabel } from './machine-label';
 
-/** One duplicated movement: its load on each machine over time, and the last time on each. */
+/**
+ * One exercise as it could be in Hevy: a single exercise per movement, the machine picked on
+ * it. Its history, records and "previous" values follow the machine chosen.
+ */
 @Component({
   selector: 'app-history-page',
-  imports: [TranslatePipe, RouterLink, ConnectPanel, LoadChart],
+  imports: [TranslatePipe, RouterLink, ConnectPanel, LoadChart, MachinePicker, LoggingPreview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history-page.html',
   styleUrl: './history-page.css',
@@ -32,14 +51,39 @@ export class HistoryPage {
     return error ? problemOf(error) : null;
   });
 
+  /** Starts on the machine used last, each time another exercise is loaded. */
+  protected readonly selected = linkedSignal(() =>
+    this.history.hasValue() ? defaultMachine(this.history.value()) : ALL_MACHINES,
+  );
+  protected readonly machine = computed(() =>
+    this.history.hasValue()
+      ? (this.history.value().machines.find((m) => m.template_id === this.selected()) ?? null)
+      : null,
+  );
+  protected readonly sessions = computed(() =>
+    this.history.hasValue() ? sessionsOn(this.history.value(), this.selected()) : [],
+  );
+  protected readonly previous = computed(() =>
+    this.history.hasValue() ? previousOn(this.history.value(), this.selected()) : null,
+  );
+
   protected readonly problemKey = problemKey;
   protected readonly color = machineColor;
+  protected readonly markers = setMarkers;
 
   protected label(machine: Machine): string {
     return machineLabel(machine, this.i18n);
   }
 
-  protected topSet(set: TopSet | null | undefined): string {
+  protected machineOf(templateId: string): Machine | undefined {
+    return this.history.value()?.machines.find((m) => m.template_id === templateId);
+  }
+
+  protected machineIndex(templateId: string): number {
+    return this.history.value()?.machines.findIndex((m) => m.template_id === templateId) ?? 0;
+  }
+
+  protected topSet(set: TopSet | SetLine | null | undefined): string {
     if (!set) return '–';
     return set.weight_kg === null
       ? this.i18n.t('history.reps', { reps: set.reps ?? 0 })
@@ -49,6 +93,7 @@ export class HistoryPage {
   protected day(time: string | undefined): string {
     return time
       ? new Date(time).toLocaleDateString(this.i18n.lang(), {
+          weekday: 'short',
           day: 'numeric',
           month: 'short',
           year: 'numeric',

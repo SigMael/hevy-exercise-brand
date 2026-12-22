@@ -8,6 +8,9 @@ pub struct ExerciseTemplate {
     pub title: String,
     #[serde(default)]
     pub is_custom: bool,
+    /// Picture of a built-in exercise, served by Hevy.
+    #[serde(default)]
+    pub thumbnail_url: Option<String>,
 }
 
 /// One page of `GET /v1/exercise_templates`.
