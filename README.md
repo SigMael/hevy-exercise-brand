@@ -29,7 +29,33 @@ exercise notes; workouts and routines can be updated, which makes tagging and me
 ## Layout
 
 - `crates/brand-engine`: brand detection in titles and grouping of duplicates (pure Rust, no I/O).
+- `crates/brand-api`: HTTP API (axum): Hevy OAuth and `GET /api/duplicates`. Runs on AWS Lambda,
+  or as a plain server locally.
+- `web`: Angular front.
+- `infra`: AWS CDK in Java: CloudFront, S3, Lambda, DynamoDB, SSM, a budget alert.
 - `data/brands.toml`: brand catalog and the ways each brand is written.
+
+## Run it locally
+
+The OAuth app on developers.hevy.com needs `http://localhost:4200/auth/callback` among its
+redirect URIs.
+
+```sh
+# API on :8080; secrets come from your password manager, never from a file in the repository.
+HEVY_CLIENT_ID=... HEVY_CLIENT_SECRET=... \
+HEVY_REDIRECT_URI=http://localhost:4200/auth/callback \
+COOKIE_KEY=$(openssl rand -hex 64) SECURE_COOKIES=false \
+cargo run -p brand-api
+
+# Front on :4200, /api and /auth passed on to the API.
+cd web && npm install && npm start
+```
+
+## Deploy
+
+Once, from AWS CloudShell: `infra/scripts/bootstrap-ci.sh` creates the role GitHub Actions deploys
+with and puts the settings in SSM. Then add the `AWS_DEPLOY_ROLE_ARN` and `OWNER_EMAIL`
+repository secrets: every push to `main` deploys. Until then the deploy workflow skips itself.
 
 ## Checks
 
@@ -37,6 +63,8 @@ exercise notes; workouts and routines can be updated, which makes tagging and me
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
+(cd web && npx prettier --check src && npm test -- --watch=false && npm run build)
+(cd infra && ./gradlew build)
 ```
 
 Tests only use made-up exercise titles: no Hevy account data is ever committed.
