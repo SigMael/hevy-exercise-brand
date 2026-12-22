@@ -1,21 +1,24 @@
 import { httpResource } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { RouterLink } from '@angular/router';
-
 import { Api } from '../../core/api';
 import { slotColor } from '../../core/brand-colors';
+import { BrandPick, brandOptions } from '../../core/brand-pick';
 import { I18n, TranslatePipe } from '../../core/i18n';
-import { Duplicates } from '../../core/models';
+import { Duplicates, Variant } from '../../core/models';
 import { problemKey, problemOf } from '../../core/problem';
 import { ConnectPanel } from '../connect/connect';
+import { Toasts } from '../../core/toasts';
+import { BrandPicker } from '../../ui/brand-picker';
 import { BrandTag } from '../../ui/brand-tag';
+import { Sheet } from '../../ui/sheet';
+import { usage, withPick } from './duplicates.model';
 import { GroupCard } from './group-card';
 
 /** The user's exercises duplicated per machine brand, read from Hevy on each visit. */
 @Component({
   selector: 'app-duplicates-page',
-  imports: [TranslatePipe, RouterLink, ConnectPanel, GroupCard, BrandTag],
+  imports: [TranslatePipe, ConnectPanel, GroupCard, BrandTag, Sheet, BrandPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './duplicates-page.html',
   styleUrl: './duplicates-page.css',
@@ -23,6 +26,7 @@ import { GroupCard } from './group-card';
 export class DuplicatesPage {
   private readonly api = inject(Api);
   private readonly i18n = inject(I18n);
+  private readonly toasts = inject(Toasts);
 
   protected readonly duplicates = httpResource<Duplicates>(() => this.api.duplicatesUrl);
   protected readonly problem = computed(() => {
@@ -30,9 +34,28 @@ export class DuplicatesPage {
     return error ? problemOf(error) : null;
   });
   protected readonly forgetFailed = signal(false);
+  /** The copy whose brand is being picked. */
+  protected readonly editing = signal<Variant | null>(null);
+  protected readonly options = computed(() => {
+    const data = this.duplicates.value();
+    return data ? brandOptions(data.known, data.colors, usage(data)) : [];
+  });
 
   protected readonly problemKey = problemKey;
   protected readonly slotColor = slotColor;
+
+  /** Shown at once, saved behind; the movements are then read again to regroup them. */
+  protected pick(templateId: string, pick: BrandPick): void {
+    this.editing.set(null);
+    this.duplicates.update((data) => data && withPick(data, templateId, pick));
+    this.api.applyPick(templateId, pick).subscribe({
+      next: () => this.duplicates.reload(),
+      error: () => {
+        this.toasts.show(this.i18n.t('toast.notSaved'));
+        this.duplicates.reload();
+      },
+    });
+  }
 
   protected forgetMe(): void {
     if (!confirm(this.i18n.t('settings.forgetConfirm'))) return;

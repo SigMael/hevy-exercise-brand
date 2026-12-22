@@ -47,31 +47,51 @@ describe('BrandsPage', () => {
     TestBed.tick();
     http.expectOne('api/brands').flush(BRANDS);
     await fixture.whenStable();
-    return fixture.nativeElement as HTMLElement;
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  function button(page: HTMLElement, text: string): HTMLButtonElement {
+    return [...page.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
   }
 
   it('creates a suggested brand in one tap', async () => {
-    const page = await show();
-    const create = [...page.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Create “Eleiko”'),
-    )!;
+    const { page } = await show();
 
-    create.click();
+    button(page, 'Create').click();
 
     const request = http.expectOne('api/brands');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ name: 'Eleiko', template_ids: [] });
   });
 
-  it('recolours a brand', async () => {
-    const page = await show();
-    const colors = page.querySelectorAll<HTMLButtonElement>('.colors button');
-    expect(colors[2].getAttribute('aria-checked')).toBe('true');
+  it('recolours a brand from its sheet, before the server answers', async () => {
+    const { fixture, page } = await show();
+    button(page, 'Matrix').click();
+    await fixture.whenStable();
 
-    colors[5].click();
+    page.querySelectorAll<HTMLButtonElement>('.colors button')[5].click();
+    await fixture.whenStable();
 
     const request = http.expectOne('api/brands/matrix');
-    expect(request.request.method).toBe('PATCH');
     expect(request.request.body).toEqual({ color: 5 });
+    const checked = page.querySelector('.colors [aria-checked=true]');
+    expect(checked?.getAttribute('aria-label')).toBe('Colour 6');
+  });
+
+  it('gives a brand to an exercise from the picker', async () => {
+    const { fixture, page } = await show();
+    button(page, 'Cable Fly').click();
+    await fixture.whenStable();
+
+    const chip = [...page.querySelectorAll<HTMLButtonElement>('app-brand-picker .chip')].find((b) =>
+      b.textContent?.includes('Matrix'),
+    )!;
+    chip.click();
+    await fixture.whenStable();
+
+    const request = http.expectOne('api/exercises/c-4/brand');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ brand_id: 'matrix' });
+    expect(page.textContent).toContain('Every custom exercise has a brand.');
   });
 });

@@ -1,104 +1,103 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { brandColor } from '../../core/brand-colors';
 import { TranslatePipe } from '../../core/i18n';
-import { BrandGroup, KnownBrand, Variant } from '../../core/models';
-import { BrandSelect } from '../../ui/brand-select';
+import { BrandGroup, Variant } from '../../core/models';
 import { BrandTag } from '../../ui/brand-tag';
 
-/** One movement and its copies, one per machine brand, each brand open to correction. */
+/** One movement and its copies, one per machine brand; a tap on a brand changes it. */
 @Component({
   selector: 'app-group-card',
-  imports: [TranslatePipe, RouterLink, BrandTag, BrandSelect],
+  imports: [TranslatePipe, RouterLink, BrandTag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let g = group();
     <article class="card">
-      <header>
-        <h2>{{ g.base }}</h2>
-        <span class="badge">{{ 'duplicates.variants' | t: { n: g.variants.length } }}</span>
-      </header>
-      <p class="note">
-        @if (g.standard; as standard) {
-          {{ 'duplicates.standard' | t: { title: standard.title } }}
-        } @else {
-          {{ 'duplicates.noStandard' | t }}
-        }
-      </p>
+      <a class="head" [routerLink]="['/groups', g.key]">
+        <span>
+          <h2>{{ g.base }}</h2>
+          <span class="note">
+            {{ 'duplicates.variants' | t: { n: g.variants.length } }} ·
+            @if (g.standard) {
+              {{ 'duplicates.hasStandard' | t }}
+            } @else {
+              {{ 'duplicates.noStandard' | t }}
+            }
+          </span>
+        </span>
+        <span class="chevron" aria-hidden="true">›</span>
+      </a>
       <ul>
         @for (variant of g.variants; track variant.template_id) {
           <li>
-            <span class="title">{{ variant.title }}</span>
-            @if (editing()) {
-              <app-brand-select
-                [templateId]="variant.template_id"
-                [title]="variant.title"
-                [known]="known()"
-                [chosen]="chosen(variant)"
-                (saved)="changed.emit()"
-              />
-            } @else {
+            <button
+              type="button"
+              class="variant"
+              [attr.aria-label]="'picker.change' | t: { title: variant.title }"
+              (click)="edit.emit(variant)"
+            >
+              <span class="title">{{ variant.title }}</span>
               <app-brand-tag
                 [name]="variant.brand?.brand_name ?? null"
                 [line]="variant.brand?.line ?? null"
                 [color]="color(variant)"
               />
-            }
+            </button>
           </li>
         }
       </ul>
-      <div class="actions">
-        <a class="open" [routerLink]="['/groups', g.key]">{{ 'history.open' | t }} →</a>
-        <button
-          type="button"
-          class="link-button"
-          [attr.aria-pressed]="editing()"
-          (click)="editing.set(!editing())"
-        >
-          {{ (editing() ? 'brands.done' : 'brands.fix') | t }}
-        </button>
-      </div>
     </article>
   `,
   styles: `
-    header {
+    .card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
+      min-height: 44px;
+      padding: 16px 16px 12px;
+      color: inherit;
+      text-decoration: none;
     }
     h2 {
-      margin: 0 0 8px;
+      margin: 0 0 2px;
     }
-    .note {
-      margin: 0 0 12px;
+    .head .note {
+      margin: 0;
+    }
+    .chevron {
+      color: var(--text-secondary);
+      font-size: 28px;
+      line-height: 1;
     }
     ul {
-      display: grid;
-      gap: 8px;
       margin: 0;
-      padding: 0;
+      padding: 0 0 6px;
       list-style: none;
     }
-    li {
+    .variant {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 4px 12px;
+      gap: 12px;
+      width: 100%;
+      min-height: 48px;
+      padding: 6px 16px;
+      border: 0;
+      border-top: 1px solid var(--border);
+      border-radius: 0;
+      background: none;
+      text-align: left;
+      font-size: 15px;
     }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .open {
-      color: var(--link);
-      font-weight: 600;
+    .title {
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
   `,
 })
@@ -106,18 +105,10 @@ export class GroupCard {
   readonly group = input.required<BrandGroup>();
   /** Colour slot of each brand, by brand id. */
   readonly colors = input<Record<string, number>>({});
-  readonly known = input<KnownBrand[]>([]);
-  /** A brand was changed: the page reads the exercises again. */
-  readonly changed = output<void>();
-
-  protected readonly editing = signal(false);
+  /** The user tapped a copy to change its brand. */
+  readonly edit = output<Variant>();
 
   protected color(variant: Variant): string {
     return brandColor(variant.brand, this.colors());
-  }
-
-  protected chosen(variant: Variant): string | null | undefined {
-    if (!variant.chosen) return undefined;
-    return variant.brand?.brand_id ?? null;
   }
 }

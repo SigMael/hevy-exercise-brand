@@ -5,7 +5,6 @@ export type Lang = 'en' | 'fr';
 const EN = {
   'app.name': 'Exercise Brand for Hevy',
   'app.independent': 'Independent companion app, not affiliated with or endorsed by Hevy.',
-  'nav.language': 'Français',
   'nav.languageLabel': 'Passer en français',
 
   'connect.title': 'One exercise per movement, the machine brand as a tag',
@@ -26,12 +25,10 @@ const EN = {
   'duplicates.groups': '{n|movement|movements} duplicated',
   'duplicates.brands': 'Brands found',
   'duplicates.variants': '{n} {n|copy|copies}',
-  'duplicates.standard': 'Built-in Hevy exercise: {title}',
   'duplicates.noStandard': 'No built-in Hevy equivalent',
   'duplicates.noBrand': 'no brand',
   'duplicates.empty': 'No exercise duplicated per brand: nothing to tidy up.',
-  'duplicates.next':
-    'Open a movement to see it as Hevy could show it: one exercise, the machine picked on it. Nothing is ever changed in your Hevy account.',
+  'duplicates.next': 'Tap a brand to change it, a movement to see it as one exercise.',
   'duplicates.loading': 'Reading your exercises in Hevy…',
 
   'exercise.proposal':
@@ -79,16 +76,10 @@ const EN = {
   'settings.forgetConfirm': 'Delete everything this app keeps about you?',
 
   'nav.brands': 'My brands',
-  'brands.manage': 'Colours and brands',
   'brands.title': 'Your machine brands',
   'brands.intro':
-    'Each brand keeps its colour everywhere in the app. Teach it how you write it, create the brands this app does not know, and correct an exercise when its title misleads. Kept by this app only: nothing is written to Hevy.',
-  'brands.suggestions': 'Brands to create?',
-  'brands.suggestionsNote':
-    'These words come back where you write your brands (in brackets or at the end of the title), in exercises with no brand yet.',
+    'Each brand keeps its colour everywhere. Kept by this app only: nothing is written to Hevy.',
   'brands.inExercises': 'in {n} {n|exercise|exercises}',
-  'brands.andMore': '{titles} and {n} more',
-  'brands.create': 'Create “{name}”',
   'brands.exercises': '{n} {n|exercise|exercises}',
   'brands.delete': 'Delete this brand',
   'brands.deleteConfirm': 'Delete {name}? Its exercises go back to what their titles say.',
@@ -96,22 +87,36 @@ const EN = {
   'brands.colorN': 'Colour {n}',
   'brands.aliases': 'Other ways you write it',
   'brands.aliasesHint': 'Comma separated, e.g. TG, Techno',
-  'brands.seeExercises': 'See and correct its exercises',
   'brands.byYou': '(set by you)',
   'brands.unbranded': 'Exercises without a brand ({n})',
-  'brands.unbrandedNote':
-    'Give a brand to one with its menu, or tick several and create a new brand for them.',
-  'brands.newName': 'New brand name',
-  'brands.createWith': 'Create the brand ({n} ticked)',
+  'brands.unbrandedNote': 'Tap one to give it a brand, or tick several to create one for them.',
   'brands.filter': 'Filter exercises',
   'brands.allBranded': 'Every custom exercise has a brand.',
-  'brands.choose': 'Brand of {title}',
   'brands.fromTitle': 'As the title says',
   'brands.noBrand': 'No brand',
-  'brands.fix': 'Correct the brands',
-  'brands.done': 'Done',
   'brands.alreadyKnown': 'This brand already exists: {name}. Add the spelling to it instead.',
   'brands.invalid': 'A name of 1 to 40 characters, please.',
+
+  'nav.movements': 'Movements',
+  'nav.tabs': 'Sections',
+  'duplicates.hasStandard': 'Hevy has a built-in one',
+  'brands.suggestion': 'Brand to create?',
+  'brands.createShort': 'Create',
+  'brands.yours': 'Your brands',
+  'brands.none': 'No brand yet.',
+  'brands.tick': 'Tick {title}',
+  'brands.give': 'Give a brand',
+  'brands.newNameFor': 'Brand for {n} {n|exercise|exercises}',
+  'brands.colorTitle': 'Colour',
+  'brands.its': 'Its exercises',
+  'brands.change': 'Change',
+  'picker.title': 'Machine brand',
+  'picker.search': 'Search or create a brand',
+  'picker.yours': 'Your brands',
+  'picker.others': 'Other brands',
+  'picker.create': 'Create “{name}”',
+  'picker.change': 'Change the brand of {title}',
+  'toast.notSaved': 'Not saved. Check your connection and try again.',
 };
 
 export type TranslationKey = keyof typeof EN;
@@ -119,7 +124,6 @@ export type TranslationKey = keyof typeof EN;
 const FR: Record<TranslationKey, string> = {
   'app.name': 'Exercise Brand pour Hevy',
   'app.independent': 'Application indépendante, ni affiliée à Hevy ni approuvée par Hevy.',
-  'nav.language': 'English',
   'nav.languageLabel': 'Switch to English',
 
   'connect.title': 'Un exercice par mouvement, la marque de la machine en étiquette',
@@ -140,12 +144,11 @@ const FR: Record<TranslationKey, string> = {
   'duplicates.groups': '{n|mouvement dupliqué|mouvements dupliqués}',
   'duplicates.brands': 'Marques trouvées',
   'duplicates.variants': '{n} {n|copie|copies}',
-  'duplicates.standard': 'Exercice Hevy standard : {title}',
   'duplicates.noStandard': 'Pas d’équivalent standard dans Hevy',
   'duplicates.noBrand': 'sans marque',
   'duplicates.empty': 'Aucun exercice dupliqué par marque : rien à ranger.',
   'duplicates.next':
-    'Ouvrez un mouvement pour le voir comme Hevy pourrait le montrer : un seul exercice, la machine choisie dessus. Rien n’est jamais modifié dans votre compte Hevy.',
+    'Touchez une marque pour la changer, un mouvement pour le voir en un seul exercice.',
   'duplicates.loading': 'Lecture de vos exercices dans Hevy…',
 
   'exercise.proposal':
@@ -194,16 +197,10 @@ const FR: Record<TranslationKey, string> = {
   'settings.forgetConfirm': 'Supprimer tout ce que cette appli garde sur vous ?',
 
   'nav.brands': 'Mes marques',
-  'brands.manage': 'Couleurs et marques',
   'brands.title': 'Vos marques de machines',
   'brands.intro':
-    'Chaque marque garde sa couleur partout dans l’appli. Apprenez-lui comment vous l’écrivez, créez les marques que l’appli ne connaît pas, et corrigez un exercice quand son titre trompe. Gardé par cette appli seulement : rien n’est écrit dans Hevy.',
-  'brands.suggestions': 'Des marques à créer ?',
-  'brands.suggestionsNote':
-    'Ces mots reviennent là où vous écrivez vos marques (entre parenthèses ou en fin de titre), dans des exercices encore sans marque.',
+    'Chaque marque garde sa couleur partout. Gardé par cette appli seulement : rien n’est écrit dans Hevy.',
   'brands.inExercises': 'dans {n} {n|exercice|exercices}',
-  'brands.andMore': '{titles} et {n} {n|autre|autres}',
-  'brands.create': 'Créer « {name} »',
   'brands.exercises': '{n} {n|exercice|exercices}',
   'brands.delete': 'Supprimer cette marque',
   'brands.deleteConfirm': 'Supprimer {name} ? Ses exercices reviennent à ce que dit leur titre.',
@@ -211,22 +208,37 @@ const FR: Record<TranslationKey, string> = {
   'brands.colorN': 'Couleur {n}',
   'brands.aliases': 'Autres façons de l’écrire',
   'brands.aliasesHint': 'Séparées par des virgules, ex. TG, Techno',
-  'brands.seeExercises': 'Voir et corriger ses exercices',
   'brands.byYou': '(choisi par vous)',
   'brands.unbranded': 'Exercices sans marque ({n})',
   'brands.unbrandedNote':
-    'Donnez une marque à un exercice avec son menu, ou cochez-en plusieurs et créez une nouvelle marque pour eux.',
-  'brands.newName': 'Nom de la nouvelle marque',
-  'brands.createWith': 'Créer la marque ({n} {n|coché|cochés})',
+    'Touchez-en un pour lui donner une marque, ou cochez-en plusieurs pour leur en créer une.',
   'brands.filter': 'Filtrer les exercices',
   'brands.allBranded': 'Tous vos exercices perso ont une marque.',
-  'brands.choose': 'Marque de {title}',
   'brands.fromTitle': 'Selon le titre',
   'brands.noBrand': 'Sans marque',
-  'brands.fix': 'Corriger les marques',
-  'brands.done': 'Terminé',
   'brands.alreadyKnown': 'Cette marque existe déjà : {name}. Ajoutez-lui plutôt cette écriture.',
   'brands.invalid': 'Un nom de 1 à 40 caractères, s’il vous plaît.',
+
+  'nav.movements': 'Mouvements',
+  'nav.tabs': 'Rubriques',
+  'duplicates.hasStandard': 'existe dans Hevy',
+  'brands.suggestion': 'Marque à créer ?',
+  'brands.createShort': 'Créer',
+  'brands.yours': 'Vos marques',
+  'brands.none': 'Aucune marque pour l’instant.',
+  'brands.tick': 'Cocher {title}',
+  'brands.give': 'Choisir',
+  'brands.newNameFor': 'Marque pour {n} {n|exercice|exercices}',
+  'brands.colorTitle': 'Couleur',
+  'brands.its': 'Ses exercices',
+  'brands.change': 'Changer',
+  'picker.title': 'Marque de la machine',
+  'picker.search': 'Chercher ou créer une marque',
+  'picker.yours': 'Vos marques',
+  'picker.others': 'Autres marques',
+  'picker.create': 'Créer « {name} »',
+  'picker.change': 'Changer la marque de {title}',
+  'toast.notSaved': 'Pas enregistré. Vérifiez la connexion et réessayez.',
 };
 
 const DICTIONARIES: Record<Lang, Record<TranslationKey, string>> = { en: EN, fr: FR };

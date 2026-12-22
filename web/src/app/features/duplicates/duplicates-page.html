@@ -26,24 +26,33 @@
               </li>
             }
           </ul>
-          <a class="manage" routerLink="/brands">{{ 'brands.manage' | t }} →</a>
         </section>
       }
 
+      @if (data.groups.length) {
+        <p class="hint">{{ 'duplicates.next' | t }}</p>
+      }
       @for (group of data.groups; track group.key) {
-        <app-group-card
-          [group]="group"
-          [colors]="data.colors"
-          [known]="data.known"
-          (changed)="duplicates.reload()"
-        />
+        <app-group-card [group]="group" [colors]="data.colors" (edit)="editing.set($event)" />
       } @empty {
         <p class="state">{{ 'duplicates.empty' | t }}</p>
       }
 
-      @if (data.groups.length) {
-        <p class="callout">{{ 'duplicates.next' | t }}</p>
-      }
+      <app-sheet
+        [open]="editing() !== null"
+        [label]="'picker.title' | t"
+        (closed)="editing.set(null)"
+      >
+        @if (editing(); as variant) {
+          <app-brand-picker
+            [exercise]="variant.title"
+            [options]="options()"
+            [current]="variant.brand?.brand_id ?? null"
+            [chosen]="variant.chosen"
+            (picked)="pick(variant.template_id, $event)"
+          />
+        }
+      </app-sheet>
 
       <div class="account">
         <button type="button" class="link-button" (click)="logout()">

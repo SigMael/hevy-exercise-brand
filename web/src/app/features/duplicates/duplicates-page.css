@@ -24,16 +24,15 @@ h1 {
   gap: 6px;
 }
 
-.manage {
-  display: inline-block;
-  margin-top: 12px;
-  color: var(--link);
-  font-weight: 600;
-}
-
 .account {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
   margin-top: 16px;
+}
+
+.hint {
+  margin: 8px 0 -4px;
+  color: var(--text-secondary);
+  font-size: 14px;
 }

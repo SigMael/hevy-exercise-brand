@@ -1,4 +1,3 @@
-<a class="back" routerLink="/">← {{ 'history.back' | t }}</a>
 @switch (problem()) {
   @case ('notConnected') {
     <app-connect />
@@ -7,54 +6,105 @@
     @if (brands.hasValue()) {
       @let data = brands.value();
       <h1>{{ 'brands.title' | t }}</h1>
-      <p class="note">{{ 'brands.intro' | t }}</p>
-      @if (failure(); as failure) {
-        <p class="card failure" role="alert">{{ failure }}</p>
+      <p class="intro">{{ 'brands.intro' | t }}</p>
+
+      @for (suggestion of data.suggestions; track suggestion.name) {
+        <div class="suggestion card">
+          <div>
+            <span class="eyebrow">{{ 'brands.suggestion' | t }}</span>
+            <strong>{{ suggestion.name }}</strong>
+            <span class="note">{{
+              'brands.inExercises' | t: { n: suggestion.exercises.length }
+            }}</span>
+          </div>
+          <button
+            type="button"
+            class="primary"
+            [disabled]="saving()"
+            (click)="createSuggested(suggestion.name)"
+          >
+            {{ 'brands.createShort' | t }}
+          </button>
+        </div>
       }
 
-      @if (data.suggestions.length) {
-        <section class="card">
-          <h2>{{ 'brands.suggestions' | t }}</h2>
-          <p class="note">{{ 'brands.suggestionsNote' | t }}</p>
-          <ul class="suggestions">
-            @for (suggestion of data.suggestions; track suggestion.name) {
-              <li>
-                <div>
-                  <strong>{{ suggestion.name }}</strong>
-                  <span class="note">
-                    {{ 'brands.inExercises' | t: { n: suggestion.exercises.length } }} ·
-                    {{ sample(suggestion.exercises) }}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="createSuggested(suggestion.name)"
-                >
-                  {{ 'brands.create' | t: { name: suggestion.name } }}
-                </button>
-              </li>
-            }
-          </ul>
-        </section>
+      <section>
+        <h2>{{ 'brands.yours' | t }}</h2>
+        <ul class="list card">
+          @for (brand of data.brands; track brand.id) {
+            <li>
+              <button type="button" class="row" (click)="openId.set(brand.id)">
+                <app-swatch [color]="slotColor(brand.color)" />
+                <span class="name">{{ brand.name }}</span>
+                <span class="count">{{ brand.exercises.length }}</span>
+                <span class="chevron" aria-hidden="true">›</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="empty note">{{ 'brands.none' | t }}</li>
+          }
+        </ul>
+      </section>
+
+      <section>
+        <h2>{{ 'brands.unbranded' | t: { n: data.unbranded.length } }}</h2>
+        <p class="note">{{ 'brands.unbrandedNote' | t }}</p>
+        @if (data.unbranded.length > 8) {
+          <input
+            type="search"
+            class="filter"
+            [placeholder]="'brands.filter' | t"
+            [attr.aria-label]="'brands.filter' | t"
+            (input)="filter.set($any($event.target).value)"
+          />
+        }
+        <ul class="list card">
+          @for (exercise of unbranded(); track exercise.template_id) {
+            <li class="tickable">
+              <label class="tick">
+                <input
+                  type="checkbox"
+                  [checked]="ticked().has(exercise.template_id)"
+                  [attr.aria-label]="'brands.tick' | t: { title: exercise.title }"
+                  (change)="toggle(exercise.template_id)"
+                />
+              </label>
+              <button type="button" class="row" (click)="pickFor(exercise, null)">
+                <span class="name">{{ exercise.title }}</span>
+                <span class="count">{{ 'brands.give' | t }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="empty note">{{ 'brands.allBranded' | t }}</li>
+          }
+        </ul>
+      </section>
+
+      @if (ticked().size) {
+        <form class="action-bar" (submit)="createWithTicked($event)">
+          <input
+            type="text"
+            name="name"
+            maxlength="40"
+            enterkeyhint="done"
+            [value]="newName()"
+            [placeholder]="'brands.newNameFor' | t: { n: ticked().size }"
+            [attr.aria-label]="'brands.newNameFor' | t: { n: ticked().size }"
+            (input)="newName.set($any($event.target).value)"
+          />
+          <button type="submit" class="primary" [disabled]="saving() || !newName().trim()">
+            {{ 'brands.createShort' | t }}
+          </button>
+        </form>
       }
 
-      @for (brand of data.brands; track brand.id) {
-        <section class="card brand">
-          <header>
+      <app-sheet [open]="open() !== null" [label]="open()?.name ?? ''" (closed)="openId.set(null)">
+        @if (open(); as brand) {
+          <header class="sheet-head">
             <app-brand-tag [name]="brand.name" [color]="slotColor(brand.color)" />
             <span class="note">{{ 'brands.exercises' | t: { n: brand.exercises.length } }}</span>
-            @if (brand.custom) {
-              <button
-                type="button"
-                class="link-button"
-                [disabled]="saving()"
-                (click)="remove(brand)"
-              >
-                {{ 'brands.delete' | t }}
-              </button>
-            }
           </header>
+          <h3>{{ 'brands.colorTitle' | t }}</h3>
           <div
             class="colors"
             role="radiogroup"
@@ -65,104 +115,65 @@
                 type="button"
                 role="radio"
                 class="color"
-                [style.background]="slotColor(slot)"
                 [attr.aria-checked]="brand.color === slot"
                 [attr.aria-label]="'brands.colorN' | t: { n: slot + 1 }"
-                [disabled]="saving()"
                 (click)="recolor(brand, slot)"
-              ></button>
+              >
+                <span [style.background]="slotColor(slot)"></span>
+              </button>
             }
           </div>
           <label class="aliases">
-            <span>{{ 'brands.aliases' | t }}</span>
+            <h3>{{ 'brands.aliases' | t }}</h3>
             <input
               type="text"
+              enterkeyhint="done"
               [value]="brand.aliases.join(', ')"
               [placeholder]="'brands.aliasesHint' | t"
-              [disabled]="saving()"
               (change)="saveAliases(brand, $any($event.target).value)"
             />
           </label>
           @if (brand.exercises.length) {
-            <details>
-              <summary>{{ 'brands.seeExercises' | t }}</summary>
-              <ul class="exercises">
-                @for (exercise of brand.exercises; track exercise.template_id) {
-                  <li>
-                    <span>
+            <h3>{{ 'brands.its' | t }}</h3>
+            <ul class="list">
+              @for (exercise of brand.exercises; track exercise.template_id) {
+                <li>
+                  <button type="button" class="row" (click)="pickFor(exercise, brand)">
+                    <span class="name">
                       {{ exercise.title }}
                       @if (exercise.chosen) {
                         <span class="by-you">{{ 'brands.byYou' | t }}</span>
                       }
                     </span>
-                    <app-brand-select
-                      [templateId]="exercise.template_id"
-                      [title]="exercise.title"
-                      [known]="data.known"
-                      [chosen]="chosen(exercise, brand)"
-                      (saved)="brands.reload()"
-                    />
-                  </li>
-                }
-              </ul>
-            </details>
+                    <span class="count">{{ 'brands.change' | t }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
           }
-        </section>
-      }
+          @if (brand.custom) {
+            <button type="button" class="delete" (click)="remove(brand)">
+              {{ 'brands.delete' | t }}
+            </button>
+          }
+        }
+      </app-sheet>
 
-      <section class="card">
-        <h2>{{ 'brands.unbranded' | t: { n: data.unbranded.length } }}</h2>
-        <p class="note">{{ 'brands.unbrandedNote' | t }}</p>
-        <form class="create" (submit)="createWithTicked($event)">
-          <input
-            type="text"
-            name="name"
-            maxlength="40"
-            [value]="newName()"
-            [placeholder]="'brands.newName' | t"
-            [attr.aria-label]="'brands.newName' | t"
-            (input)="newName.set($any($event.target).value)"
-          />
-          <button type="submit" class="primary" [disabled]="saving() || !newName().trim()">
-            {{ 'brands.createWith' | t: { n: ticked().size } }}
-          </button>
-        </form>
-        @if (data.unbranded.length > 8) {
-          <input
-            type="search"
-            class="filter"
-            [placeholder]="'brands.filter' | t"
-            [attr.aria-label]="'brands.filter' | t"
-            (input)="filter.set($any($event.target).value)"
+      <app-sheet
+        [open]="picking() !== null"
+        [label]="'picker.title' | t"
+        (closed)="picking.set(null)"
+      >
+        @if (picking(); as p) {
+          <app-brand-picker
+            [exercise]="p.exercise.title"
+            [options]="options()"
+            [current]="p.brandId"
+            [chosen]="p.exercise.chosen"
+            (picked)="pick(p.exercise.template_id, $event)"
           />
         }
-        <ul class="exercises">
-          @for (exercise of unbranded(); track exercise.template_id) {
-            <li>
-              <label>
-                <input
-                  type="checkbox"
-                  [checked]="ticked().has(exercise.template_id)"
-                  (change)="toggle(exercise.template_id)"
-                />
-                {{ exercise.title }}
-                @if (exercise.chosen) {
-                  <span class="by-you">{{ 'brands.byYou' | t }}</span>
-                }
-              </label>
-              <app-brand-select
-                [templateId]="exercise.template_id"
-                [title]="exercise.title"
-                [known]="data.known"
-                [chosen]="chosen(exercise, null)"
-                (saved)="brands.reload()"
-              />
-            </li>
-          } @empty {
-            <li class="note">{{ 'brands.allBranded' | t }}</li>
-          }
-        </ul>
-      </section>
+      </app-sheet>
     } @else {
       <p class="state">{{ 'duplicates.loading' | t }}</p>
     }

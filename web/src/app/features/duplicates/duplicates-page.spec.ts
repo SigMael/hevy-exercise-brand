@@ -66,7 +66,7 @@ describe('DuplicatesPage', () => {
     expect(page.querySelector('.hero-label')?.textContent).toBe('movement duplicated');
     expect(page.querySelector('app-group-card h2')?.textContent).toBe('Chest Press');
     expect(page.querySelector('app-group-card .note')?.textContent).toContain(
-      'Chest Press (Machine)',
+      'Hevy has a built-in one',
     );
     expect(page.querySelector('app-group-card app-brand-tag')?.textContent).toContain('Nautilus');
   });

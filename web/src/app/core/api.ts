@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { BrandPick } from './brand-pick';
 import { BrandChanges } from './models';
 
 /** Writes to the brand-api. Reads go through `httpResource` in the pages. */
@@ -37,6 +38,20 @@ export class Api {
   /** Lets the title tell the brand again. */
   forgetBrandChoice(templateId: string): Observable<void> {
     return this.http.delete<void>(this.exerciseBrandUrl(templateId));
+  }
+
+  /** Saves what the user picked for an exercise's brand. */
+  applyPick(templateId: string, pick: BrandPick): Observable<unknown> {
+    switch (pick.kind) {
+      case 'title':
+        return this.forgetBrandChoice(templateId);
+      case 'none':
+        return this.chooseBrand(templateId, null);
+      case 'brand':
+        return this.chooseBrand(templateId, pick.id);
+      case 'new':
+        return this.createBrand(pick.name, [templateId]);
+    }
   }
 
   private exerciseBrandUrl(templateId: string): string {
