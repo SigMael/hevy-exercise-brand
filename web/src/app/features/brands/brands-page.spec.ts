@@ -28,7 +28,10 @@ const BRANDS: Brands = {
       ],
     },
   ],
-  unbranded: [{ template_id: 'c-4', title: 'Cable Fly', chosen: false, line: null }],
+  unbranded: [
+    { template_id: 'c-4', title: 'Cable Fly', chosen: false, line: null },
+    { template_id: 'c-5', title: 'Pec Deck', chosen: false, line: null },
+  ],
 };
 
 describe('BrandsPage', () => {
@@ -92,6 +95,24 @@ describe('BrandsPage', () => {
     const request = http.expectOne('api/exercises/c-4/brand');
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ brand_id: 'matrix' });
-    expect(page.textContent).toContain('Every custom exercise has a brand.');
+    expect(page.textContent).not.toContain('Cable Fly');
+  });
+
+  it('gives one brand to a selection of exercises', async () => {
+    const { fixture, page } = await show();
+    button(page, 'Select').click();
+    await fixture.whenStable();
+    button(page, 'Cable Fly').click();
+    button(page, 'Pec Deck').click();
+    await fixture.whenStable();
+    expect(page.textContent).toContain('2 exercises selected');
+
+    button(page, 'Give a brand').click();
+    await fixture.whenStable();
+    [...page.querySelectorAll<HTMLButtonElement>('app-brand-picker .chip')]
+      .find((b) => b.textContent?.includes('Matrix'))!
+      .click();
+
+    expect(http.match((r) => r.url.startsWith('api/exercises/')).length).toBe(2);
   });
 });

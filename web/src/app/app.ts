@@ -49,8 +49,13 @@ import { Toasts } from './core/toasts';
       <router-outlet />
     </main>
     <footer>{{ 'app.independent' | t }}</footer>
-    @if (toasts.message(); as message) {
-      <p class="toast" role="status">{{ message }}</p>
+    @if (toasts.current(); as toast) {
+      <div class="toast" role="status">
+        <span>{{ toast.message }}</span>
+        @if (toast.action; as action) {
+          <button type="button" (click)="toasts.runAction()">{{ action.label }}</button>
+        }
+      </div>
     }
   `,
   styles: `
@@ -74,7 +79,7 @@ import { Toasts } from './core/toasts';
     }
     .lang {
       min-width: 44px;
-      min-height: 36px;
+      min-height: 44px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
@@ -131,14 +136,32 @@ import { Toasts } from './core/toasts';
       bottom: calc(80px + env(safe-area-inset-bottom));
       left: 16px;
       z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       max-width: 520px;
       margin: 0 auto;
-      padding: 12px 16px;
+      padding: 4px 4px 4px 16px;
+      min-height: 52px;
       border-radius: 12px;
       background: var(--accent);
       color: var(--on-accent);
       font-size: 14px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+    .toast button {
+      flex: none;
+      min-height: 44px;
+      border: 0;
+      background: none;
+      color: inherit;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .toast button:hover {
+      background: rgba(127, 127, 127, 0.2);
     }
     /* On wide screens the tabs sit at the top, under the bar. */
     @media (min-width: 720px) {

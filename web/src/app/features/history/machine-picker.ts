@@ -41,23 +41,45 @@ import { machineLabel } from './machine-label';
     </div>
   `,
   styles: `
+    /* One row that scrolls sideways, kept at the top while the page scrolls. */
+    :host {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: block;
+      margin: 0 -16px;
+      padding: 8px 16px;
+      background: color-mix(in srgb, var(--page) 94%, transparent);
+      backdrop-filter: blur(12px);
+    }
     .picker {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: x proximity;
+    }
+    .picker::-webkit-scrollbar {
+      display: none;
     }
     .label {
+      flex: none;
       margin-right: 4px;
       color: var(--text-secondary);
       font-size: 13px;
     }
     button {
       display: inline-flex;
+      flex: none;
       align-items: center;
       gap: 6px;
+      min-height: 44px;
+      padding: 0 14px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 14px;
+      white-space: nowrap;
+      scroll-snap-align: start;
     }
     button.selected {
       border-color: var(--text-primary);

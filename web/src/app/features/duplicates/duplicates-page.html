@@ -49,7 +49,7 @@
             [options]="options()"
             [current]="variant.brand?.brand_id ?? null"
             [chosen]="variant.chosen"
-            (picked)="pick(variant.template_id, $event)"
+            (picked)="pick(variant, $event)"
           />
         }
       </app-sheet>
@@ -66,7 +66,7 @@
         }
       </div>
     } @else {
-      <p class="state">{{ 'duplicates.loading' | t }}</p>
+      <app-skeleton [rows]="5" />
     }
   }
   @default {

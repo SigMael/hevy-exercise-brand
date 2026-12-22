@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { Api } from '../../core/api';
 import { slotColor } from '../../core/brand-colors';
-import { BrandPick, brandOptions } from '../../core/brand-pick';
+import { BrandPick, brandOptions, undoPick } from '../../core/brand-pick';
 import { I18n, TranslatePipe } from '../../core/i18n';
 import { Duplicates, Variant } from '../../core/models';
 import { problemKey, problemOf } from '../../core/problem';
@@ -11,6 +11,7 @@ import { ConnectPanel } from '../connect/connect';
 import { Toasts } from '../../core/toasts';
 import { BrandPicker } from '../../ui/brand-picker';
 import { BrandTag } from '../../ui/brand-tag';
+import { Skeleton } from '../../ui/skeleton';
 import { Sheet } from '../../ui/sheet';
 import { usage, withPick } from './duplicates.model';
 import { GroupCard } from './group-card';
@@ -18,7 +19,7 @@ import { GroupCard } from './group-card';
 /** The user's exercises duplicated per machine brand, read from Hevy on each visit. */
 @Component({
   selector: 'app-duplicates-page',
-  imports: [TranslatePipe, ConnectPanel, GroupCard, BrandTag, Sheet, BrandPicker],
+  imports: [TranslatePipe, ConnectPanel, GroupCard, BrandTag, Sheet, BrandPicker, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './duplicates-page.html',
   styleUrl: './duplicates-page.css',
@@ -44,8 +45,18 @@ export class DuplicatesPage {
   protected readonly problemKey = problemKey;
   protected readonly slotColor = slotColor;
 
-  /** Shown at once, saved behind; the movements are then read again to regroup them. */
-  protected pick(templateId: string, pick: BrandPick): void {
+  /** Shown at once, saved behind, with a way back to how the copy was. */
+  protected pick(variant: Variant, pick: BrandPick): void {
+    this.apply(variant.template_id, pick);
+    const back = undoPick(variant.chosen, variant.brand?.brand_id ?? null);
+    this.toasts.show(this.i18n.t('toast.brandChanged'), {
+      label: this.i18n.t('toast.undo'),
+      run: () => this.apply(variant.template_id, back),
+    });
+  }
+
+  /** The movements are read again once saved, to regroup them. */
+  private apply(templateId: string, pick: BrandPick): void {
     this.editing.set(null);
     this.duplicates.update((data) => data && withPick(data, templateId, pick));
     this.api.applyPick(templateId, pick).subscribe({

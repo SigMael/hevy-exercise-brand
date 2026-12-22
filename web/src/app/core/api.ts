@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 
 import { BrandPick } from './brand-pick';
 import { BrandChanges } from './models';
@@ -52,6 +52,18 @@ export class Api {
       case 'new':
         return this.createBrand(pick.name, [templateId]);
     }
+  }
+
+  /** The same pick for several exercises: one new brand for all, or one save each. */
+  applyPicks(templateIds: string[], pick: BrandPick): Observable<unknown> {
+    return pick.kind === 'new'
+      ? this.createBrand(pick.name, templateIds)
+      : forkJoin(templateIds.map((id) => this.applyPick(id, pick)));
+  }
+
+  /** Stops suggesting `name` as a brand. */
+  ignoreSuggestion(name: string): Observable<void> {
+    return this.http.post<void>('api/suggestions/ignored', { name });
   }
 
   private exerciseBrandUrl(templateId: string): string {

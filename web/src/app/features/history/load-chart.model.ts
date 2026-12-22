@@ -95,6 +95,25 @@ export function loadChart(
   };
 }
 
+/**
+ * The point closest to `x` (chart units) on the lines of `machine`, or of all lines for
+ * `all`: what a finger dragged across the chart points at.
+ */
+export function nearestPoint(
+  lines: Line[],
+  x: number,
+  machine = 'all',
+): { line: Line; point: Point } | null {
+  let best: { line: Line; point: Point } | null = null;
+  for (const line of lines) {
+    if (machine !== 'all' && line.machine.template_id !== machine) continue;
+    for (const point of line.points) {
+      if (!best || Math.abs(point.x - x) < Math.abs(best.point.x - x)) best = { line, point };
+    }
+  }
+  return best;
+}
+
 /** Round steps (1, 2, 2.5 or 5 times a power of ten) from `min` to at least `max`, at most `count` + 1 of them. */
 export function niceTicks(min: number, max: number, count = 4): number[] {
   if (max <= min) return [min, min + 1];

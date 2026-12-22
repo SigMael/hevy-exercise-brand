@@ -117,7 +117,7 @@
         }
       </section>
     } @else {
-      <p class="state">{{ 'duplicates.loading' | t }}</p>
+      <app-skeleton [rows]="4" [chart]="true" />
     }
   }
   @case ('notFound') {

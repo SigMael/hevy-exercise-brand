@@ -401,6 +401,16 @@ async fn the_user_creates_brands_and_gives_them_to_exercises() {
 
     let brands = json_body(test.get("/api/brands").await).await;
     assert_eq!(brands["suggestions"][0]["name"], "Eleiko");
+    let ignored = test
+        .send_json(
+            "POST",
+            "/api/suggestions/ignored",
+            json!({ "name": "Eleiko" }),
+        )
+        .await;
+    assert_eq!(ignored.status(), StatusCode::NO_CONTENT);
+    let brands = json_body(test.get("/api/brands").await).await;
+    assert!(brands["suggestions"].as_array().unwrap().is_empty());
 
     let created = test
         .send_json(

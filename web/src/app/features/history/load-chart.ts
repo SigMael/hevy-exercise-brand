@@ -14,7 +14,7 @@ import { I18n, TranslatePipe } from '../../core/i18n';
 import { MachineStyle } from '../../core/brand-colors';
 import { Machine, Session } from '../../core/models';
 import { Swatch } from '../../ui/swatch';
-import { Box, Point, loadChart } from './load-chart.model';
+import { Box, Point, loadChart, nearestPoint } from './load-chart.model';
 import { machineLabel } from './machine-label';
 
 const HEIGHT = 240;
@@ -41,7 +41,9 @@ const END_LABELS_SPACE = 150;
           [attr.viewBox]="'0 0 ' + box().width + ' ' + box().height"
           role="img"
           [attr.aria-label]="'history.chartLabel' | t"
-          (mouseleave)="hovered.set(null)"
+          (pointerdown)="point($event)"
+          (pointermove)="point($event)"
+          (pointerleave)="leave($event)"
         >
           @for (tick of c.yTicks; track tick.value) {
             <line
@@ -71,6 +73,15 @@ const END_LABELS_SPACE = 150;
               {{ day(tick.time) }}
             </text>
           }
+          @if (hovered(); as h) {
+            <line
+              class="crosshair"
+              [attr.x1]="h.point.x"
+              [attr.x2]="h.point.x"
+              [attr.y1]="box().top"
+              [attr.y2]="box().height - box().bottom"
+            />
+          }
           @for (line of c.lines; track line.machine.template_id) {
             <g [class.faded]="isFaded(line.machine)">
               <path
@@ -84,16 +95,9 @@ const END_LABELS_SPACE = 150;
                   class="dot"
                   [attr.cx]="point.x"
                   [attr.cy]="point.y"
-                  r="4"
+                  [attr.r]="hovered()?.point === point ? 6 : 4"
                   [attr.fill]="line.dashed ? 'var(--surface-1)' : line.color"
                   [attr.stroke]="line.dashed ? line.color : null"
-                />
-                <circle
-                  class="hit"
-                  [attr.cx]="point.x"
-                  [attr.cy]="point.y"
-                  r="12"
-                  (mouseenter)="hovered.set({ point, machine: line.machine })"
                 />
               }
               @if (endLabels()) {
@@ -115,6 +119,7 @@ const END_LABELS_SPACE = 150;
             role="status"
             [style.left.%]="(h.point.x / box().width) * 100"
             [style.top.%]="(h.point.y / box().height) * 100"
+            [style.--shift]="shift(h.point.x)"
           >
             <strong>{{ label(h.machine) }}</strong>
             <span>{{ day(h.point.session.start_time) }}</span>
@@ -182,9 +187,15 @@ const END_LABELS_SPACE = 150;
       stroke: var(--surface-1);
       stroke-width: 2;
     }
-    .hit {
-      fill: transparent;
-      cursor: pointer;
+    svg {
+      /* A horizontal drag moves along the sessions; a vertical one still scrolls the page. */
+      touch-action: pan-y;
+      cursor: crosshair;
+    }
+    .crosshair {
+      stroke: var(--text-secondary);
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
     }
     .end-label {
       fill: var(--text-primary);
@@ -203,7 +214,7 @@ const END_LABELS_SPACE = 150;
       font-size: 12px;
       white-space: nowrap;
       pointer-events: none;
-      transform: translate(-50%, calc(-100% - 12px));
+      transform: translate(var(--shift, -50%), calc(-100% - 12px));
     }
   `,
 })
@@ -242,6 +253,27 @@ export class LoadChart {
     });
     afterNextRender(() => observer.observe(host));
     inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  /** The session closest to the finger or the mouse, on the machine chosen if any. */
+  protected point(event: PointerEvent): void {
+    const svg = event.currentTarget as SVGSVGElement;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const x = ((event.clientX - rect.left) / rect.width) * this.box().width;
+    const found = nearestPoint(this.chart()?.lines ?? [], x, this.selected());
+    this.hovered.set(found && { point: found.point, machine: found.line.machine });
+  }
+
+  /** A mouse leaving clears the tooltip; a lifted finger leaves it to be read. */
+  protected leave(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') this.hovered.set(null);
+  }
+
+  /** Keeps the tooltip inside the chart near its edges. */
+  protected shift(x: number): string {
+    const share = x / this.box().width;
+    return share < 0.2 ? '-10%' : share > 0.8 ? '-90%' : '-50%';
   }
 
   protected isFaded(machine: Machine): boolean {

@@ -72,11 +72,13 @@ pub struct BrandSuggestion {
     pub template_ids: Vec<String>,
 }
 
-/// Most widespread first. Exercises with a brand, or whose brand the user chose, are left out.
+/// Most widespread first. Exercises with a brand, or whose brand the user chose, are left out,
+/// and so are the `ignored` candidates (folded).
 pub fn suggest_brands(
     templates: &[ExerciseTemplate],
     catalog: &Catalog,
     choices: &BTreeMap<String, BrandChoice>,
+    ignored: &[String],
 ) -> Vec<BrandSuggestion> {
     let vocabulary: HashSet<String> = templates
         .iter()
@@ -108,7 +110,9 @@ pub fn suggest_brands(
     }
 
     let mut suggestions: Vec<BrandSuggestion> = found
-        .into_values()
+        .into_iter()
+        .filter(|(folded, _)| !ignored.contains(folded))
+        .map(|(_, found)| found)
         .filter(|(ids, _)| ids.len() >= MIN_EXERCISES)
         .map(|(template_ids, spellings)| {
             let name = spellings
@@ -154,7 +158,7 @@ mod tests {
             template("6", "Pec Deck (Matrix)", true),
         ];
 
-        let suggestions = suggest_brands(&templates, &Catalog::built_in(), &BTreeMap::new());
+        let suggestions = suggest_brands(&templates, &Catalog::built_in(), &BTreeMap::new(), &[]);
 
         assert_eq!(
             suggestions,
@@ -179,7 +183,20 @@ mod tests {
             },
         )]);
 
-        assert!(suggest_brands(&templates, &Catalog::built_in(), &choices).is_empty());
+        assert!(suggest_brands(&templates, &Catalog::built_in(), &choices, &[]).is_empty());
+    }
+
+    #[test]
+    fn an_ignored_word_is_not_suggested_again() {
+        let templates = [
+            template("1", "Leg Press (Eleiko)", true),
+            template("2", "Seated Row (Eleiko)", true),
+        ];
+        let ignored = ["eleiko".to_owned()];
+
+        assert!(
+            suggest_brands(&templates, &Catalog::built_in(), &BTreeMap::new(), &ignored).is_empty()
+        );
     }
 
     #[test]
@@ -189,6 +206,6 @@ mod tests {
             template("2", "Hack Squat (unilaterale)", true),
         ];
 
-        assert!(suggest_brands(&templates, &Catalog::built_in(), &BTreeMap::new()).is_empty());
+        assert!(suggest_brands(&templates, &Catalog::built_in(), &BTreeMap::new(), &[]).is_empty());
     }
 }

@@ -89,6 +89,7 @@ pub fn router(state: AppState) -> Router {
             "/api/brands/{id}",
             patch(brands::change).delete(brands::remove),
         )
+        .route("/api/suggestions/ignored", post(brands::ignore_suggestion))
         .route(
             "/api/exercises/{id}/brand",
             put(brands::choose).delete(brands::unchoose),

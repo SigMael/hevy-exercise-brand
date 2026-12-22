@@ -40,3 +40,9 @@ export function fold(text: string): string {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 }
+
+/** The pick that puts an exercise back as it was: its brand, none, or its title. */
+export function undoPick(chosen: boolean, brandId: string | null): BrandPick {
+  if (!chosen) return { kind: 'title' };
+  return brandId === null ? { kind: 'none' } : { kind: 'brand', id: brandId };
+}

@@ -1,6 +1,6 @@
 import { Machine, Session } from '../../core/models';
 import { MachineStyle } from '../../core/brand-colors';
-import { Box, dateTicks, loadChart, niceTicks } from './load-chart.model';
+import { Box, dateTicks, loadChart, nearestPoint, niceTicks } from './load-chart.model';
 
 const STYLES = new Map<string, MachineStyle>([
   ['a', { color: 'var(--series-1)', dashed: false }],
@@ -70,6 +70,20 @@ describe('load chart', () => {
 
     const [first, second] = chart.lines.map((l) => l.labelY).sort((p, q) => p - q);
     expect(second - first).toBeGreaterThanOrEqual(14);
+  });
+
+  it('finds the session under the finger, on the machine chosen', () => {
+    const chart = loadChart(
+      [machine('a'), machine('c')],
+      [session('a', 1, 50), session('c', 8, 80), session('a', 15, 55)],
+      BOX,
+      STYLES,
+    )!;
+    const middle = chart.lines[1].points[0].x;
+
+    expect(nearestPoint(chart.lines, middle)?.point.session.workout_id).toBe('c-8');
+    expect(nearestPoint(chart.lines, middle, 'a')?.line.machine.template_id).toBe('a');
+    expect(nearestPoint(chart.lines, middle, 'none')).toBeNull();
   });
 
   it('draws nothing for bodyweight-only history', () => {

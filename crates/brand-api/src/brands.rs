@@ -3,6 +3,7 @@
 //! - `GET /api/brands`: brands with their exercises, suggested new brands, exercises with none.
 //! - `POST /api/brands`: creates a brand, optionally given to some exercises.
 //! - `PATCH /api/brands/{id}`, `DELETE /api/brands/{id}`: renames, recolours, forgets.
+//! - `POST /api/suggestions/ignored`: stops suggesting a word as a brand.
 //! - `PUT /api/exercises/{id}/brand`: the brand of one exercise, or none;
 //!   `DELETE` gives the title its say again.
 //!
@@ -138,7 +139,7 @@ pub fn build(templates: &[ExerciseTemplate], built_in: &Catalog, settings: &Sett
         .iter()
         .map(|t| (t.id.as_str(), t.title.as_str()))
         .collect();
-    let suggestions = suggest_brands(templates, &catalog, &settings.choices)
+    let suggestions = suggest_brands(templates, &catalog, &settings.choices, &settings.ignored)
         .into_iter()
         .map(|s| Suggestion {
             name: s.name,
@@ -215,6 +216,25 @@ pub async fn create(
     })
     .await?;
     Ok((StatusCode::CREATED, Json(Created { id })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Ignored {
+    pub name: String,
+}
+
+pub async fn ignore_suggestion(
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+    Json(ignored): Json<Ignored>,
+) -> Result<StatusCode, ApiError> {
+    let user_id = session_user(&jar)?;
+    settings::update(&state, &user_id, |settings| {
+        settings.ignore_suggestion(&ignored.name)?;
+        Ok((true, ()))
+    })
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn change(

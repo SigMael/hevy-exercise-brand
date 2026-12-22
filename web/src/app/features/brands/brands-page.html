@@ -17,14 +17,19 @@
               'brands.inExercises' | t: { n: suggestion.exercises.length }
             }}</span>
           </div>
-          <button
-            type="button"
-            class="primary"
-            [disabled]="saving()"
-            (click)="createSuggested(suggestion.name)"
-          >
-            {{ 'brands.createShort' | t }}
-          </button>
+          <div class="suggestion-actions">
+            <button type="button" class="quiet" (click)="ignoreSuggested(suggestion.name)">
+              {{ 'brands.ignore' | t }}
+            </button>
+            <button
+              type="button"
+              class="primary"
+              [disabled]="saving()"
+              (click)="createSuggested(suggestion.name)"
+            >
+              {{ 'brands.createShort' | t }}
+            </button>
+          </div>
         </div>
       }
 
@@ -47,7 +52,18 @@
       </section>
 
       <section>
-        <h2>{{ 'brands.unbranded' | t: { n: data.unbranded.length } }}</h2>
+        <div class="section-head">
+          <h2>{{ 'brands.unbranded' | t: { n: data.unbranded.length } }}</h2>
+          @if (data.unbranded.length > 1) {
+            <button
+              type="button"
+              class="quiet"
+              (click)="selecting() ? stopSelecting() : selecting.set(true)"
+            >
+              {{ (selecting() ? 'brands.cancelSelection' : 'brands.select') | t }}
+            </button>
+          }
+        </div>
         <p class="note">{{ 'brands.unbrandedNote' | t }}</p>
         @if (data.unbranded.length > 8) {
           <input
@@ -61,17 +77,28 @@
         <ul class="list card">
           @for (exercise of unbranded(); track exercise.template_id) {
             <li class="tickable">
-              <label class="tick">
-                <input
-                  type="checkbox"
-                  [checked]="ticked().has(exercise.template_id)"
-                  [attr.aria-label]="'brands.tick' | t: { title: exercise.title }"
-                  (change)="toggle(exercise.template_id)"
-                />
-              </label>
-              <button type="button" class="row" (click)="pickFor(exercise, null)">
+              @if (selecting()) {
+                <label class="tick">
+                  <input
+                    type="checkbox"
+                    [checked]="ticked().has(exercise.template_id)"
+                    [attr.aria-label]="'brands.tick' | t: { title: exercise.title }"
+                    (change)="toggle(exercise.template_id)"
+                  />
+                </label>
+              }
+              <button
+                type="button"
+                class="row"
+                [class.ticked]="ticked().has(exercise.template_id)"
+                appLongPress
+                (longPress)="startSelecting(exercise.template_id)"
+                (click)="tap(exercise)"
+              >
                 <span class="name">{{ exercise.title }}</span>
-                <span class="count">{{ 'brands.give' | t }}</span>
+                @if (!selecting()) {
+                  <span class="count">{{ 'brands.give' | t }}</span>
+                }
               </button>
             </li>
           } @empty {
@@ -81,21 +108,12 @@
       </section>
 
       @if (ticked().size) {
-        <form class="action-bar" (submit)="createWithTicked($event)">
-          <input
-            type="text"
-            name="name"
-            maxlength="40"
-            enterkeyhint="done"
-            [value]="newName()"
-            [placeholder]="'brands.newNameFor' | t: { n: ticked().size }"
-            [attr.aria-label]="'brands.newNameFor' | t: { n: ticked().size }"
-            (input)="newName.set($any($event.target).value)"
-          />
-          <button type="submit" class="primary" [disabled]="saving() || !newName().trim()">
-            {{ 'brands.createShort' | t }}
+        <div class="action-bar" role="region" [attr.aria-label]="'brands.selection' | t">
+          <span>{{ 'brands.selected' | t: { n: ticked().size } }}</span>
+          <button type="button" class="primary" (click)="pickForTicked()">
+            {{ 'brands.giveTo' | t }}
           </button>
-        </form>
+        </div>
       }
 
       <app-sheet [open]="open() !== null" [label]="open()?.name ?? ''" (closed)="openId.set(null)">
@@ -164,18 +182,18 @@
         [label]="'picker.title' | t"
         (closed)="picking.set(null)"
       >
-        @if (picking(); as p) {
+        @if (picking(); as held) {
           <app-brand-picker
-            [exercise]="p.exercise.title"
+            [exercise]="pickingLabel()"
             [options]="options()"
-            [current]="p.brandId"
-            [chosen]="p.exercise.chosen"
-            (picked)="pick(p.exercise.template_id, $event)"
+            [current]="held.length === 1 ? held[0].brandId : undefined"
+            [chosen]="held.length === 1 && held[0].exercise.chosen"
+            (picked)="pick(held, $event)"
           />
         }
       </app-sheet>
     } @else {
-      <p class="state">{{ 'duplicates.loading' | t }}</p>
+      <app-skeleton [rows]="6" />
     }
   }
   @default {

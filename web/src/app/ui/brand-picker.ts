@@ -138,8 +138,8 @@ import { Swatch } from './swatch';
 export class BrandPicker {
   readonly exercise = input.required<string>();
   readonly options = input.required<BrandOption[]>();
-  /** The exercise's brand id; `null` for none. */
-  readonly current = input<string | null>(null);
+  /** The exercise's brand id; `null` for none; left out for several exercises. */
+  readonly current = input<string | null | undefined>(undefined);
   /** The user chose this exercise's brand, so it can go back to its title. */
   readonly chosen = input(false);
   readonly picked = output<BrandPick>();

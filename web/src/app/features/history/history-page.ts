@@ -26,6 +26,7 @@ import { LoadChart } from './load-chart';
 import { LoggingPreview } from './logging-preview';
 import { MachinePicker } from './machine-picker';
 import { machineLabel } from './machine-label';
+import { Skeleton } from '../../ui/skeleton';
 import { Swatch } from '../../ui/swatch';
 
 /**
@@ -42,6 +43,7 @@ import { Swatch } from '../../ui/swatch';
     MachinePicker,
     LoggingPreview,
     Swatch,
+    Skeleton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history-page.html',

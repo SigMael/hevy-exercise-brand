@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { Api } from '../../core/api';
 import { COLOR_SLOTS, slotColor } from '../../core/brand-colors';
-import { BrandPick, brandOptions, fold } from '../../core/brand-pick';
+import { BrandPick, brandOptions, fold, undoPick } from '../../core/brand-pick';
 import { I18n, TranslatePipe } from '../../core/i18n';
 import { BrandEntry, BrandChanges, Brands, ExerciseRef } from '../../core/models';
 import { problemKey, problemOf } from '../../core/problem';
@@ -12,12 +12,14 @@ import { Toasts } from '../../core/toasts';
 import { BrandPicker } from '../../ui/brand-picker';
 import { BrandTag } from '../../ui/brand-tag';
 import { Sheet } from '../../ui/sheet';
+import { LongPress } from '../../ui/long-press';
+import { Skeleton } from '../../ui/skeleton';
 import { Swatch } from '../../ui/swatch';
 import { ConnectPanel } from '../connect/connect';
 import { usage, withBrandChanges, withPick } from './brands.model';
 
-/** An exercise whose brand is being picked, and the brand it has now. */
-interface Picking {
+/** An exercise and the brand it has now. */
+interface Held {
   exercise: ExerciseRef;
   brandId: string | null;
 }
@@ -28,7 +30,7 @@ interface Picking {
  */
 @Component({
   selector: 'app-brands-page',
-  imports: [TranslatePipe, ConnectPanel, BrandTag, BrandPicker, Sheet, Swatch],
+  imports: [TranslatePipe, ConnectPanel, BrandTag, BrandPicker, Sheet, Swatch, LongPress, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './brands-page.html',
   styleUrl: './brands-page.css',
@@ -49,7 +51,16 @@ export class BrandsPage {
   protected readonly open = computed(
     () => this.brands.value()?.brands.find((b) => b.id === this.openId()) ?? null,
   );
-  protected readonly picking = signal<Picking | null>(null);
+  /** The exercises whose brand is being picked, one or a selection. */
+  protected readonly picking = signal<Held[] | null>(null);
+  protected readonly pickingLabel = computed(() => {
+    const held = this.picking() ?? [];
+    return held.length === 1
+      ? held[0].exercise.title
+      : this.i18n.t('brands.selected', { n: held.length });
+  });
+  /** Selection mode, entered by a long press or the Select button. */
+  protected readonly selecting = signal(false);
   protected readonly options = computed(() => {
     const data = this.brands.value();
     if (!data) return [];
@@ -59,9 +70,8 @@ export class BrandsPage {
     return brandOptions(data.known, colors, usage(data));
   });
 
-  /** Exercises without a brand, ticked to receive a new brand together. */
+  /** Exercises without a brand, ticked to get a brand together. */
   protected readonly ticked = signal<ReadonlySet<string>>(new Set());
-  protected readonly newName = signal('');
   protected readonly filter = signal('');
   protected readonly unbranded = computed(() => {
     const filter = fold(this.filter().trim());
@@ -78,6 +88,32 @@ export class BrandsPage {
     const ticked = new Set(this.ticked());
     if (!ticked.delete(templateId)) ticked.add(templateId);
     this.ticked.set(ticked);
+    if (!ticked.size) this.selecting.set(false);
+  }
+
+  /** A long press starts a selection with the exercise held. */
+  protected startSelecting(templateId: string): void {
+    this.selecting.set(true);
+    if (!this.ticked().has(templateId)) this.toggle(templateId);
+  }
+
+  protected stopSelecting(): void {
+    this.selecting.set(false);
+    this.ticked.set(new Set());
+  }
+
+  /** A tap on an exercise without a brand: picks its brand, or ticks it while selecting. */
+  protected tap(exercise: ExerciseRef): void {
+    if (this.selecting()) this.toggle(exercise.template_id);
+    else this.pickFor(exercise, null);
+  }
+
+  protected pickForTicked(): void {
+    const unbranded = this.brands.value()?.unbranded ?? [];
+    const held = unbranded
+      .filter((e) => this.ticked().has(e.template_id))
+      .map((exercise) => ({ exercise, brandId: null }));
+    if (held.length) this.picking.set(held);
   }
 
   /** From a suggestion: its exercises are found by their titles, no need to tick them. */
@@ -85,24 +121,50 @@ export class BrandsPage {
     this.save(this.api.createBrand(name));
   }
 
-  protected createWithTicked(event: Event): void {
-    event.preventDefault();
-    const name = this.newName().trim();
-    if (!name) return;
-    this.save(this.api.createBrand(name, [...this.ticked()]), () => {
-      this.newName.set('');
-      this.ticked.set(new Set());
-    });
+  /** Hidden at once; sent once the "Undo" toast is gone. */
+  protected ignoreSuggested(name: string): void {
+    const before = this.brands.value();
+    if (!before) return;
+    this.brands.set({ ...before, suggestions: before.suggestions.filter((s) => s.name !== name) });
+    this.toasts.showDeferred(
+      this.i18n.t('brands.ignored', { name }),
+      this.i18n.t('toast.undo'),
+      () => this.save(this.api.ignoreSuggestion(name)),
+      () => this.brands.set(before),
+    );
   }
 
   protected pickFor(exercise: ExerciseRef, brand: BrandEntry | null): void {
-    this.picking.set({ exercise, brandId: brand?.id ?? null });
+    this.picking.set([{ exercise, brandId: brand?.id ?? null }]);
   }
 
-  protected pick(templateId: string, pick: BrandPick): void {
+  /** Shown at once, saved behind, with a way back to how each exercise was. */
+  protected pick(held: Held[], pick: BrandPick): void {
     this.picking.set(null);
-    this.brands.update((data) => data && withPick(data, templateId, pick));
-    this.save(this.api.applyPick(templateId, pick));
+    this.stopSelecting();
+    this.apply(
+      held.map((h) => h.exercise.template_id),
+      pick,
+    );
+    const message =
+      held.length === 1
+        ? this.i18n.t('toast.brandChanged')
+        : this.i18n.t('toast.brandsChanged', { n: held.length });
+    this.toasts.show(message, {
+      label: this.i18n.t('toast.undo'),
+      run: () => {
+        for (const h of held) {
+          this.apply([h.exercise.template_id], undoPick(h.exercise.chosen, h.brandId));
+        }
+      },
+    });
+  }
+
+  private apply(templateIds: string[], pick: BrandPick): void {
+    this.brands.update(
+      (data) => data && templateIds.reduce((next, id) => withPick(next, id, pick), data),
+    );
+    this.save(this.api.applyPicks(templateIds, pick));
   }
 
   protected recolor(brand: BrandEntry, color: number): void {
@@ -117,10 +179,18 @@ export class BrandsPage {
     if (aliases.join(',') !== brand.aliases.join(',')) this.change(brand, { aliases });
   }
 
+  /** Hidden at once; deleted once the "Undo" toast is gone. */
   protected remove(brand: BrandEntry): void {
-    if (!confirm(this.i18n.t('brands.deleteConfirm', { name: brand.name }))) return;
+    const before = this.brands.value();
+    if (!before) return;
     this.openId.set(null);
-    this.save(this.api.deleteBrand(brand.id));
+    this.brands.set({ ...before, brands: before.brands.filter((b) => b.id !== brand.id) });
+    this.toasts.showDeferred(
+      this.i18n.t('brands.deleted', { name: brand.name }),
+      this.i18n.t('toast.undo'),
+      () => this.save(this.api.deleteBrand(brand.id)),
+      () => this.brands.set(before),
+    );
   }
 
   private change(brand: BrandEntry, changes: BrandChanges): void {
@@ -129,12 +199,11 @@ export class BrandsPage {
   }
 
   /** Saves behind what is already shown, then reads the brands again. */
-  private save(request: Observable<unknown>, done?: () => void): void {
+  private save(request: Observable<unknown>): void {
     this.saving.set(true);
     request.subscribe({
       next: () => {
         this.saving.set(false);
-        done?.();
         this.brands.reload();
       },
       error: (error: unknown) => {

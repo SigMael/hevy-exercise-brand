@@ -15,6 +15,7 @@ pub const COLOR_SLOTS: u8 = 8;
 const MAX_NAME_CHARS: usize = 40;
 const MAX_ALIASES: usize = 10;
 const CUSTOM_PREFIX: &str = "u-";
+const MAX_IGNORED: usize = 200;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Settings {
@@ -24,6 +25,9 @@ pub struct Settings {
     /// By exercise template id.
     #[serde(default)]
     pub choices: BTreeMap<String, BrandChoice>,
+    /// Suggested brands the user said are not brands, folded.
+    #[serde(default)]
+    pub ignored: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -215,6 +219,19 @@ impl Settings {
         Ok(())
     }
 
+    /// Stops suggesting `name` as a brand.
+    pub fn ignore_suggestion(&mut self, name: &str) -> Result<(), SettingsError> {
+        let name = valid_name(name)?;
+        let folded = folded_words(&name).join(" ");
+        if !self.ignored.contains(&folded) {
+            if self.ignored.len() >= MAX_IGNORED {
+                self.ignored.remove(0);
+            }
+            self.ignored.push(folded);
+        }
+        Ok(())
+    }
+
     /// The least used colour, the first one among equals.
     fn next_color(&self) -> u8 {
         (0..COLOR_SLOTS)
@@ -340,6 +357,14 @@ mod tests {
             settings.delete_brand("matrix"),
             Err(SettingsError::NotCustom)
         );
+    }
+
+    #[test]
+    fn an_ignored_suggestion_is_kept_folded_once() {
+        let mut settings = Settings::default();
+        settings.ignore_suggestion("Salle Bas").unwrap();
+        settings.ignore_suggestion("salle bas").unwrap();
+        assert_eq!(settings.ignored, ["salle bas"]);
     }
 
     #[test]
