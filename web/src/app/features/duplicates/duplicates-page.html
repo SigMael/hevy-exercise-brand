@@ -1,0 +1,66 @@
+@switch (problem()) {
+  @case ('notConnected') {
+    <app-connect />
+  }
+  @case (null) {
+    @if (duplicates.hasValue()) {
+      @let data = duplicates.value();
+      <h1>{{ 'duplicates.title' | t }}</h1>
+      <div class="hero">
+        <span class="hero-value">{{ data.groups.length }}</span>
+        <span class="hero-label">{{ 'duplicates.groups' | t: { n: data.groups.length } }}</span>
+        <span class="hero-detail">
+          {{ 'duplicates.custom' | t: { n: data.custom_exercises } }} ·
+          {{ 'duplicates.branded' | t: { n: data.branded_exercises } }}
+        </span>
+      </div>
+
+      @if (data.brands.length) {
+        <section class="card">
+          <h2>{{ 'duplicates.brands' | t }}</h2>
+          <ul class="brands">
+            @for (brand of data.brands; track brand.id) {
+              <li>
+                <span class="brand-name">{{ brand.name }}</span>
+                <span class="badge">{{ brand.exercises }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @for (group of data.groups; track group.key) {
+        <app-group-card [group]="group" />
+      } @empty {
+        <p class="state">{{ 'duplicates.empty' | t }}</p>
+      }
+
+      @if (data.groups.length) {
+        <p class="callout">{{ 'duplicates.next' | t }}</p>
+      }
+
+      <div class="account">
+        <button type="button" class="link-button" (click)="logout()">
+          {{ 'settings.logout' | t }}
+        </button>
+        <button type="button" class="link-button" (click)="forgetMe()">
+          {{ 'settings.forget' | t }}
+        </button>
+        @if (forgetFailed()) {
+          <p class="failure" role="alert">{{ 'problem.ours' | t }}</p>
+        }
+      </div>
+    } @else {
+      <p class="state">{{ 'duplicates.loading' | t }}</p>
+    }
+  }
+  @default {
+    @let failure = problem()!;
+    @if (failure !== 'notConnected') {
+      <div class="card" role="alert">
+        <p>{{ problemKey(failure) | t }}</p>
+        <button type="button" (click)="duplicates.reload()">{{ 'problem.retry' | t }}</button>
+      </div>
+    }
+  }
+}
