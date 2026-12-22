@@ -5,6 +5,8 @@
 //! the brand wherever it is, keeps what was next to it in the brackets as the product line,
 //! and leaves the base exercise, from which the grouping key is made.
 
+use serde::Serialize;
+
 use crate::catalog::{Alias, Catalog};
 use crate::normalize::{Word, words};
 
@@ -28,7 +30,7 @@ pub struct ParsedTitle {
     pub brand: Option<BrandMatch>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BrandMatch {
     pub brand_id: String,
     pub brand_name: String,

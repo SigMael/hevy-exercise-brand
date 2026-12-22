@@ -3,12 +3,14 @@
 
 use std::collections::BTreeMap;
 
+use serde::Serialize;
+
 use crate::catalog::Catalog;
 use crate::hevy::ExerciseTemplate;
 use crate::title::{BrandMatch, parse_title};
 
 /// One movement done on several machines: "Leg Curl" on Technogym, Matrix and Cybex.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct BrandGroup {
     pub key: String,
     /// Display name: the base of the first variant, alphabetically.
@@ -18,7 +20,7 @@ pub struct BrandGroup {
     pub standard: Option<StandardExercise>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Variant {
     pub template_id: String,
     pub title: String,
@@ -26,7 +28,7 @@ pub struct Variant {
     pub brand: Option<BrandMatch>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StandardExercise {
     pub template_id: String,
     pub title: String,
