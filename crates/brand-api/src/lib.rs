@@ -4,17 +4,21 @@
 //! - `GET /auth/login`, `GET /auth/callback`, `POST /auth/logout`: Hevy OAuth and session.
 //! - `GET /api/duplicates`: the user's brand duplicates, read live from Hevy, never stored.
 //! - `GET /api/groups/{key}/history`: one duplicated movement's sessions, machine by machine.
-//! - `DELETE /api/me`: forgets the user (their tokens are all we keep).
+//! - `/api/brands` and `/api/exercises/{id}/brand`: the user's brands, their colours, and the
+//!   brand of each exercise (see `brands`).
+//! - `DELETE /api/me`: forgets the user (their tokens and brand settings).
 //!
-//! Nothing is written to Hevy yet.
+//! Nothing is ever written to Hevy.
 
 mod auth;
+mod brands;
 mod config;
 mod duplicates;
 mod dynamo;
 mod error;
 mod hevy;
 mod history;
+mod settings;
 mod store;
 mod tokens;
 
@@ -26,17 +30,18 @@ use axum::extract::{FromRef, Request, State};
 use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum_extra::extract::cookie::Key;
 use brand_engine::Catalog;
 use tokio::sync::Mutex;
 
+pub use brands::Brands;
 pub use config::{Config, ConfigError, PARAMETER_NAMES, from_ssm};
 pub use duplicates::Duplicates;
 pub use dynamo::DynamoStore;
 pub use hevy::HevyClient;
 pub use history::GroupHistory;
-pub use store::{MemoryStore, StoreError, Tokens, UserStore};
+pub use store::{MemoryStore, StoreError, StoredSettings, Tokens, UserStore};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -79,6 +84,15 @@ pub fn router(state: AppState) -> Router {
         .route("/auth/logout", post(auth::logout))
         .route("/api/duplicates", get(duplicates::duplicates))
         .route("/api/groups/{key}/history", get(history::history))
+        .route("/api/brands", get(brands::list).post(brands::create))
+        .route(
+            "/api/brands/{id}",
+            patch(brands::change).delete(brands::remove),
+        )
+        .route(
+            "/api/exercises/{id}/brand",
+            put(brands::choose).delete(brands::unchoose),
+        )
         .route("/api/me", delete(auth::forget_me))
         .layer(middleware::from_fn_with_state(
             state.clone(),

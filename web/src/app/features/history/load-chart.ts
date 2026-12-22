@@ -11,7 +11,9 @@ import {
 } from '@angular/core';
 
 import { I18n, TranslatePipe } from '../../core/i18n';
+import { MachineStyle } from '../../core/brand-colors';
 import { Machine, Session } from '../../core/models';
+import { Swatch } from '../../ui/swatch';
 import { Box, Point, loadChart } from './load-chart.model';
 import { machineLabel } from './machine-label';
 
@@ -23,14 +25,14 @@ const END_LABELS_SPACE = 150;
 /** Heaviest set of each session over time, one line per machine, with a hover tooltip. */
 @Component({
   selector: 'app-load-chart',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Swatch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (chart(); as c) {
       <ul class="legend">
         @for (line of c.lines; track line.machine.template_id) {
           <li>
-            <span class="swatch" [style.background]="line.color"></span>{{ label(line.machine) }}
+            <app-swatch [color]="line.color" [dashed]="line.dashed" />{{ label(line.machine) }}
           </li>
         }
       </ul>
@@ -71,14 +73,20 @@ const END_LABELS_SPACE = 150;
           }
           @for (line of c.lines; track line.machine.template_id) {
             <g [class.faded]="isFaded(line.machine)">
-              <path class="line" [attr.d]="line.path" [attr.stroke]="line.color" />
+              <path
+                class="line"
+                [attr.d]="line.path"
+                [attr.stroke]="line.color"
+                [attr.stroke-dasharray]="line.dashed ? '6 4' : null"
+              />
               @for (point of line.points; track point.session.workout_id) {
                 <circle
                   class="dot"
                   [attr.cx]="point.x"
                   [attr.cy]="point.y"
                   r="4"
-                  [attr.fill]="line.color"
+                  [attr.fill]="line.dashed ? 'var(--surface-1)' : line.color"
+                  [attr.stroke]="line.dashed ? line.color : null"
                 />
                 <circle
                   class="hit"
@@ -136,12 +144,10 @@ const END_LABELS_SPACE = 150;
       font-size: 13px;
       list-style: none;
     }
-    .swatch {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin-right: 6px;
-      border-radius: 50%;
+    .legend li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .plot {
       position: relative;
@@ -206,6 +212,8 @@ export class LoadChart {
 
   readonly machines = input.required<Machine[]>();
   readonly sessions = input.required<Session[]>();
+  /** Colour of each machine, by template id. */
+  readonly styles = input.required<Map<string, MachineStyle>>();
   /** A machine's template id to bring forward, the others faded; `all` for none. */
   readonly selected = input('all');
 
@@ -223,7 +231,7 @@ export class LoadChart {
     left: 40,
   }));
   protected readonly chart = computed(() =>
-    loadChart(this.machines(), this.sessions(), this.box()),
+    loadChart(this.machines(), this.sessions(), this.box(), this.styles()),
   );
   protected readonly hovered = signal<{ point: Point; machine: Machine } | null>(null);
 

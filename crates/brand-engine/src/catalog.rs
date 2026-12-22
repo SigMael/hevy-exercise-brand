@@ -16,6 +16,14 @@ pub enum CatalogError {
     NoAlias(String),
 }
 
+/// A brand as the user set it up: one they created, or a known one they taught spellings to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserBrand {
+    pub id: String,
+    pub name: String,
+    pub aliases: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Brand {
     pub id: String,
@@ -89,6 +97,39 @@ impl Catalog {
         Ok(Self { brands, aliases })
     }
 
+    /// This catalog with the user's own brands added, and the spellings they taught to the
+    /// brands it already knows.
+    pub fn with_user_brands<'a>(&self, brands: impl IntoIterator<Item = &'a UserBrand>) -> Self {
+        let mut catalog = self.clone();
+        for user_brand in brands {
+            let index = match catalog.brands.iter().position(|b| b.id == user_brand.id) {
+                Some(index) => index,
+                None => {
+                    catalog.brands.push(Brand {
+                        id: user_brand.id.clone(),
+                        name: user_brand.name.clone(),
+                    });
+                    catalog.brands.len() - 1
+                }
+            };
+            let spellings = std::iter::once(&user_brand.name).chain(&user_brand.aliases);
+            catalog.aliases.extend(spellings.map(|alias| Alias {
+                brand: index,
+                words: folded_words(alias),
+                weak: false,
+            }));
+        }
+        catalog.aliases.retain(|alias| !alias.words.is_empty());
+        catalog
+            .aliases
+            .sort_by_key(|alias| std::cmp::Reverse(alias.words.len()));
+        catalog
+    }
+
+    pub fn brand_by_id(&self, id: &str) -> Option<&Brand> {
+        self.brands.iter().find(|brand| brand.id == id)
+    }
+
     pub fn brand(&self, index: usize) -> &Brand {
         &self.brands[index]
     }
@@ -118,6 +159,34 @@ mod tests {
         let catalog = Catalog::built_in();
         let lengths: Vec<usize> = catalog.aliases().iter().map(|a| a.words.len()).collect();
         assert!(lengths.windows(2).all(|pair| pair[0] >= pair[1]));
+    }
+
+    #[test]
+    fn user_brands_and_spellings_are_matched_like_built_in_ones() {
+        let catalog = Catalog::built_in().with_user_brands(&[
+            UserBrand {
+                id: "u-eleiko".into(),
+                name: "Eleiko".into(),
+                aliases: vec![],
+            },
+            UserBrand {
+                id: "technogym".into(),
+                name: "Technogym".into(),
+                aliases: vec!["TG".into()],
+            },
+        ]);
+
+        assert_eq!(catalog.brand_by_id("u-eleiko").unwrap().name, "Eleiko");
+        assert_eq!(
+            catalog.brands().len(),
+            Catalog::built_in().brands().len() + 1
+        );
+        let tg = catalog
+            .aliases()
+            .iter()
+            .find(|a| a.words == ["tg"])
+            .unwrap();
+        assert_eq!(catalog.brand(tg.brand).id, "technogym");
     }
 
     #[test]

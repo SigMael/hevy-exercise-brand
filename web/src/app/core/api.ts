@@ -2,15 +2,45 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { BrandChanges } from './models';
+
 /** Writes to the brand-api. Reads go through `httpResource` in the pages. */
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
 
   readonly duplicatesUrl = 'api/duplicates';
+  readonly brandsUrl = 'api/brands';
 
   historyUrl(groupKey: string): string {
     return `api/groups/${encodeURIComponent(groupKey)}/history`;
+  }
+
+  /** A new brand, given to `templateIds` whatever their titles say. Answers its id. */
+  createBrand(name: string, templateIds: string[] = []): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>('api/brands', { name, template_ids: templateIds });
+  }
+
+  changeBrand(id: string, changes: BrandChanges): Observable<void> {
+    return this.http.patch<void>(`api/brands/${encodeURIComponent(id)}`, changes);
+  }
+
+  deleteBrand(id: string): Observable<void> {
+    return this.http.delete<void>(`api/brands/${encodeURIComponent(id)}`);
+  }
+
+  /** The brand of one exercise; `null` for none, whatever its title says. */
+  chooseBrand(templateId: string, brandId: string | null): Observable<void> {
+    return this.http.put<void>(this.exerciseBrandUrl(templateId), { brand_id: brandId });
+  }
+
+  /** Lets the title tell the brand again. */
+  forgetBrandChoice(templateId: string): Observable<void> {
+    return this.http.delete<void>(this.exerciseBrandUrl(templateId));
+  }
+
+  private exerciseBrandUrl(templateId: string): string {
+    return `api/exercises/${encodeURIComponent(templateId)}/brand`;
   }
 
   forgetMe(): Observable<void> {

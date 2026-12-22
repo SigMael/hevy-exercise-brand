@@ -15,7 +15,8 @@ const EN = {
   'connect.privacy.title': 'What happens with your data',
   'connect.privacy.read':
     'Your exercise list is read from Hevy when you open the page. Nothing is written to your Hevy account.',
-  'connect.privacy.keep': 'We keep only the sign-in to Hevy. No AI, no sharing, no ads.',
+  'connect.privacy.keep':
+    'We keep only the sign-in to Hevy and the brands you set up (names, colours, which exercise has which brand). Never a workout. No AI, no sharing, no ads.',
   'connect.privacy.delete':
     'Delete everything from this app at any time; revoke access in Hevy under Profile › Settings › Apps and AI plugins.',
 
@@ -76,6 +77,41 @@ const EN = {
   'settings.logout': 'Log out',
   'settings.forget': 'Disconnect and delete my data',
   'settings.forgetConfirm': 'Delete everything this app keeps about you?',
+
+  'nav.brands': 'My brands',
+  'brands.manage': 'Colours and brands',
+  'brands.title': 'Your machine brands',
+  'brands.intro':
+    'Each brand keeps its colour everywhere in the app. Teach it how you write it, create the brands this app does not know, and correct an exercise when its title misleads. Kept by this app only: nothing is written to Hevy.',
+  'brands.suggestions': 'Brands to create?',
+  'brands.suggestionsNote':
+    'These words come back where you write your brands (in brackets or at the end of the title), in exercises with no brand yet.',
+  'brands.inExercises': 'in {n} {n|exercise|exercises}',
+  'brands.andMore': '{titles} and {n} more',
+  'brands.create': 'Create “{name}”',
+  'brands.exercises': '{n} {n|exercise|exercises}',
+  'brands.delete': 'Delete this brand',
+  'brands.deleteConfirm': 'Delete {name}? Its exercises go back to what their titles say.',
+  'brands.color': 'Colour of {name}',
+  'brands.colorN': 'Colour {n}',
+  'brands.aliases': 'Other ways you write it',
+  'brands.aliasesHint': 'Comma separated, e.g. TG, Techno',
+  'brands.seeExercises': 'See and correct its exercises',
+  'brands.byYou': '(set by you)',
+  'brands.unbranded': 'Exercises without a brand ({n})',
+  'brands.unbrandedNote':
+    'Give a brand to one with its menu, or tick several and create a new brand for them.',
+  'brands.newName': 'New brand name',
+  'brands.createWith': 'Create the brand ({n} ticked)',
+  'brands.filter': 'Filter exercises',
+  'brands.allBranded': 'Every custom exercise has a brand.',
+  'brands.choose': 'Brand of {title}',
+  'brands.fromTitle': 'As the title says',
+  'brands.noBrand': 'No brand',
+  'brands.fix': 'Correct the brands',
+  'brands.done': 'Done',
+  'brands.alreadyKnown': 'This brand already exists: {name}. Add the spelling to it instead.',
+  'brands.invalid': 'A name of 1 to 40 characters, please.',
 };
 
 export type TranslationKey = keyof typeof EN;
@@ -94,7 +130,7 @@ const FR: Record<TranslationKey, string> = {
   'connect.privacy.read':
     'Votre liste d’exercices est lue dans Hevy à l’ouverture de la page. Rien n’est écrit dans votre compte Hevy.',
   'connect.privacy.keep':
-    'Nous ne gardons que la connexion à Hevy. Pas d’IA, pas de partage, pas de pub.',
+    'Nous ne gardons que la connexion à Hevy et les marques que vous réglez (noms, couleurs, quelle marque pour quel exercice). Jamais une séance. Pas d’IA, pas de partage, pas de pub.',
   'connect.privacy.delete':
     'Supprimez tout de cette appli à tout moment ; retirez l’accès dans Hevy sous Profil › Réglages › Apps et plugins IA.',
 
@@ -156,6 +192,41 @@ const FR: Record<TranslationKey, string> = {
   'settings.logout': 'Se déconnecter',
   'settings.forget': 'Me déconnecter et supprimer mes données',
   'settings.forgetConfirm': 'Supprimer tout ce que cette appli garde sur vous ?',
+
+  'nav.brands': 'Mes marques',
+  'brands.manage': 'Couleurs et marques',
+  'brands.title': 'Vos marques de machines',
+  'brands.intro':
+    'Chaque marque garde sa couleur partout dans l’appli. Apprenez-lui comment vous l’écrivez, créez les marques que l’appli ne connaît pas, et corrigez un exercice quand son titre trompe. Gardé par cette appli seulement : rien n’est écrit dans Hevy.',
+  'brands.suggestions': 'Des marques à créer ?',
+  'brands.suggestionsNote':
+    'Ces mots reviennent là où vous écrivez vos marques (entre parenthèses ou en fin de titre), dans des exercices encore sans marque.',
+  'brands.inExercises': 'dans {n} {n|exercice|exercices}',
+  'brands.andMore': '{titles} et {n} {n|autre|autres}',
+  'brands.create': 'Créer « {name} »',
+  'brands.exercises': '{n} {n|exercice|exercices}',
+  'brands.delete': 'Supprimer cette marque',
+  'brands.deleteConfirm': 'Supprimer {name} ? Ses exercices reviennent à ce que dit leur titre.',
+  'brands.color': 'Couleur de {name}',
+  'brands.colorN': 'Couleur {n}',
+  'brands.aliases': 'Autres façons de l’écrire',
+  'brands.aliasesHint': 'Séparées par des virgules, ex. TG, Techno',
+  'brands.seeExercises': 'Voir et corriger ses exercices',
+  'brands.byYou': '(choisi par vous)',
+  'brands.unbranded': 'Exercices sans marque ({n})',
+  'brands.unbrandedNote':
+    'Donnez une marque à un exercice avec son menu, ou cochez-en plusieurs et créez une nouvelle marque pour eux.',
+  'brands.newName': 'Nom de la nouvelle marque',
+  'brands.createWith': 'Créer la marque ({n} {n|coché|cochés})',
+  'brands.filter': 'Filtrer les exercices',
+  'brands.allBranded': 'Tous vos exercices perso ont une marque.',
+  'brands.choose': 'Marque de {title}',
+  'brands.fromTitle': 'Selon le titre',
+  'brands.noBrand': 'Sans marque',
+  'brands.fix': 'Corriger les marques',
+  'brands.done': 'Terminé',
+  'brands.alreadyKnown': 'Cette marque existe déjà : {name}. Ajoutez-lui plutôt cette écriture.',
+  'brands.invalid': 'Un nom de 1 à 40 caractères, s’il vous plaît.',
 };
 
 const DICTIONARIES: Record<Lang, Record<TranslationKey, string>> = { en: EN, fr: FR };

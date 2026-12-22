@@ -5,7 +5,7 @@
 //! the brand wherever it is, keeps what was next to it in the brackets as the product line,
 //! and leaves the base exercise, from which the grouping key is made.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::catalog::{Alias, Catalog};
 use crate::normalize::{Word, words};
@@ -35,6 +35,17 @@ pub struct BrandMatch {
     pub brand_id: String,
     pub brand_name: String,
     /// What was written with the brand: "Pure Kraft", "Old"...
+    pub line: Option<String>,
+    /// Set by the user rather than read from the title.
+    pub chosen: bool,
+}
+
+/// The user's say on one exercise's brand, over what the title suggests.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BrandChoice {
+    /// `None`: the exercise has no brand, whatever its title says.
+    pub brand_id: Option<String>,
+    #[serde(default)]
     pub line: Option<String>,
 }
 
@@ -94,8 +105,97 @@ pub fn parse_title(title: &str, catalog: &Catalog) -> ParsedTitle {
             brand_id: brand.id.clone(),
             brand_name: brand.name.clone(),
             line: (!line.is_empty()).then_some(line),
+            chosen: false,
         }),
     }
+}
+
+/// The title read with the user's choice when there is one: the brand they chose, and the
+/// whole title as the base unless it is the brand the title names.
+pub fn parse_title_with(
+    title: &str,
+    catalog: &Catalog,
+    choice: Option<&BrandChoice>,
+) -> ParsedTitle {
+    let detected = parse_title(title, catalog);
+    let Some(choice) = choice else {
+        return detected;
+    };
+    let chosen = choice
+        .brand_id
+        .as_deref()
+        .and_then(|id| catalog.brand_by_id(id));
+    let same_brand = detected
+        .brand
+        .as_ref()
+        .zip(chosen)
+        .is_some_and(|(found, brand)| found.brand_id == brand.id);
+    let mut parsed = if same_brand {
+        detected
+    } else {
+        unbranded(&segments(title))
+    };
+    parsed.brand = chosen.map(|brand| BrandMatch {
+        brand_id: brand.id.clone(),
+        brand_name: brand.name.clone(),
+        line: choice
+            .line
+            .clone()
+            .or_else(|| parsed.brand.as_ref().and_then(|b| b.line.clone())),
+        chosen: true,
+    });
+    parsed
+}
+
+/// Words that might name a brand the catalog does not know: the inside of brackets, or the
+/// last word, once the words of `vocabulary` (exercise words) are set aside.
+pub(crate) fn brand_candidates(
+    title: &str,
+    vocabulary: &dyn Fn(&str) -> bool,
+) -> Vec<(String, String)> {
+    let segments = segments(title);
+    let last = segments.len().saturating_sub(1);
+    let mut candidates = Vec::new();
+    for (index, segment) in segments.iter().enumerate() {
+        let unknown: Vec<&Word> = segment
+            .words
+            .iter()
+            .filter(|word| !vocabulary(&word.folded) && is_name_like(word))
+            .collect();
+        if segment.in_brackets {
+            if (1..=2).contains(&unknown.len()) {
+                candidates.push(phrase(&unknown));
+            }
+        } else if index == last && segment.words.len() >= 2 {
+            let end = segment.words.last().expect("a segment has words");
+            if !vocabulary(&end.folded) && is_name_like(end) {
+                candidates.push(phrase(&[end]));
+            }
+        }
+    }
+    candidates
+}
+
+/// Folded and as written.
+fn phrase(words: &[&Word]) -> (String, String) {
+    let folded = words
+        .iter()
+        .map(|w| w.folded.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let original = words
+        .iter()
+        .map(|w| w.original.as_str())
+        .collect::<Vec<_>>()
+        .join(" ");
+    (folded, original)
+}
+
+/// Brand names have letters and some length: not "2", "x", "v2".
+fn is_name_like(word: &Word) -> bool {
+    word.folded.chars().count() >= 3
+        && word.folded.chars().any(char::is_alphabetic)
+        && !word.folded.chars().all(|c| c.is_ascii_digit())
 }
 
 fn unbranded(segments: &[Segment]) -> ParsedTitle {
@@ -233,6 +333,43 @@ fn join<'a>(words: impl IntoIterator<Item = &'a Word>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_choice_overrides_the_title() {
+        let catalog = Catalog::built_in();
+        let none = BrandChoice {
+            brand_id: None,
+            line: None,
+        };
+        let parsed = parse_title_with("Leg Extension (Hammer)", &catalog, Some(&none));
+        assert_eq!(parsed.brand, None);
+        assert_eq!(parsed.base, "Leg Extension (Hammer)");
+
+        let matrix = BrandChoice {
+            brand_id: Some("matrix".into()),
+            line: Some("Ultra".into()),
+        };
+        let parsed = parse_title_with("Leg Press Horizontal", &catalog, Some(&matrix));
+        let brand = parsed.brand.unwrap();
+        assert_eq!((brand.brand_name.as_str(), brand.chosen), ("Matrix", true));
+        assert_eq!(brand.line.as_deref(), Some("Ultra"));
+        assert_eq!(parsed.key, "leg press horizontal");
+    }
+
+    #[test]
+    fn confirming_the_brand_of_the_title_keeps_its_base() {
+        let choice = BrandChoice {
+            brand_id: Some("technogym".into()),
+            line: None,
+        };
+        let parsed = parse_title_with(
+            "Leg Curl (Old Technogym)",
+            &Catalog::built_in(),
+            Some(&choice),
+        );
+        assert_eq!(parsed.base, "Leg Curl");
+        assert_eq!(parsed.brand.unwrap().line.as_deref(), Some("Old"));
+    }
 
     fn parse(title: &str) -> ParsedTitle {
         parse_title(title, &Catalog::built_in())

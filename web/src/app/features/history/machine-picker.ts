@@ -1,20 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject, input, model } from '@angular/core';
 
 import { I18n, TranslatePipe } from '../../core/i18n';
+import { MachineStyle } from '../../core/brand-colors';
 import { Machine } from '../../core/models';
-import { machineColor } from './load-chart.model';
+import { Swatch } from '../../ui/swatch';
 import { ALL_MACHINES } from './exercise-page.model';
 import { machineLabel } from './machine-label';
 
 /** The control the proposal adds to an exercise: which machine it is done on. */
 @Component({
   selector: 'app-machine-picker',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Swatch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="picker" role="radiogroup" [attr.aria-label]="'exercise.machine' | t">
       <span class="label">{{ 'exercise.machine' | t }}</span>
-      @for (machine of machines(); track machine.template_id; let i = $index) {
+      @for (machine of machines(); track machine.template_id) {
         <button
           type="button"
           role="radio"
@@ -22,7 +23,9 @@ import { machineLabel } from './machine-label';
           [class.selected]="selected() === machine.template_id"
           (click)="selected.set(machine.template_id)"
         >
-          <span class="swatch" [style.background]="color(i)"></span>
+          @if (styles().get(machine.template_id); as style) {
+            <app-swatch [color]="style.color" [dashed]="style.dashed" />
+          }
           {{ label(machine) }}
         </button>
       }
@@ -60,11 +63,6 @@ import { machineLabel } from './machine-label';
       border-color: var(--text-primary);
       font-weight: 600;
     }
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
   `,
 })
 export class MachinePicker {
@@ -72,9 +70,10 @@ export class MachinePicker {
 
   readonly machines = input.required<Machine[]>();
   readonly selected = model.required<string>();
+  /** Colour of each machine, by template id. */
+  readonly styles = input.required<Map<string, MachineStyle>>();
 
   protected readonly all = ALL_MACHINES;
-  protected readonly color = machineColor;
 
   protected label(machine: Machine): string {
     return machineLabel(machine, this.i18n);

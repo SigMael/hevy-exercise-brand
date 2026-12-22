@@ -16,6 +16,11 @@ of it, using the user's own data, read-only:
    another; the history filtered by machine.
 3. **While logging.** A preview of the set table where "previous" comes from the last session
    on the machine chosen, not from another brand's machine.
+4. **The user's brands.** Each brand keeps one colour everywhere (tags, machine picker, chart,
+   history); a second machine of the same brand is drawn dashed. Users correct the brand of any
+   exercise, teach the spellings they use, and create the brands the app does not know, helped
+   by suggestions: words that come back in brackets or at the end of several custom titles and
+   never in Hevy's built-in exercise titles.
 
 Nothing is ever written to the user's Hevy account: it is a proposal of the feature, shown on
 real data.
@@ -32,7 +37,8 @@ and they have no brand field, so the brand is read from the titles users already
 
 - `crates/brand-engine`: brand detection in titles and grouping of duplicates (pure Rust, no I/O).
 - `crates/brand-api`: HTTP API (axum): Hevy OAuth, `GET /api/duplicates` and
-  `GET /api/groups/{key}/history` (one movement, machine by machine). Runs on AWS Lambda,
+  `GET /api/groups/{key}/history` (one movement, machine by machine), `/api/brands` and
+  `/api/exercises/{id}/brand` (the user's brands, colours and corrections). Runs on AWS Lambda,
   or as a plain server locally.
 - `web`: Angular front.
 - `infra`: AWS CDK in Java: CloudFront, S3, Lambda, DynamoDB, SSM, a budget alert.

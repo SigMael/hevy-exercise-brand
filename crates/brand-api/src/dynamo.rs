@@ -1,6 +1,6 @@
 //! The user store on DynamoDB: one table, keys `pk` / `sk`, everything about a user in the
-//! partition `USER#<hevy user id>`. Today that is only `TOKENS`: the OAuth tokens and their
-//! version, saved only if the version did not change.
+//! partition `USER#<hevy user id>`: `TOKENS`, the OAuth tokens, and `SETTINGS`, the brand
+//! settings as JSON. Each has a version and is saved only if the version did not change.
 
 use std::collections::HashMap;
 
@@ -10,9 +10,12 @@ use aws_sdk_dynamodb::error::DisplayErrorContext;
 use aws_sdk_dynamodb::types::AttributeValue;
 use chrono::{DateTime, Utc};
 
-use crate::store::{StoreError, Tokens, UserStore};
+use brand_engine::Settings;
+
+use crate::store::{StoreError, StoredSettings, Tokens, UserStore};
 
 const TOKENS: &str = "TOKENS";
+const SETTINGS: &str = "SETTINGS";
 
 pub struct DynamoStore {
     client: Client,
@@ -83,23 +86,46 @@ impl UserStore for DynamoStore {
             .put_item()
             .table_name(&self.table)
             .set_item(Some(item));
-        let put = match expected_version {
-            None => put.condition_expression("attribute_not_exists(pk)"),
-            Some(version) => put
-                .condition_expression("version = :expected")
-                .expression_attribute_values(":expected", n(version)),
+        conditional_put(put, expected_version).await
+    }
+
+    async fn settings(&self, user_id: &str) -> Result<StoredSettings, StoreError> {
+        let output = self
+            .client
+            .get_item()
+            .table_name(&self.table)
+            .consistent_read(true)
+            .set_key(Some(key(user_id, SETTINGS)))
+            .send()
+            .await
+            .map_err(backend)?;
+        let Some(item) = output.item else {
+            return Ok(StoredSettings::default());
         };
-        match put.send().await {
-            Ok(_) => Ok(()),
-            Err(error)
-                if error
-                    .as_service_error()
-                    .is_some_and(|e| e.is_conditional_check_failed_exception()) =>
-            {
-                Err(StoreError::Conflict)
-            }
-            Err(error) => Err(backend(error)),
-        }
+        Ok(StoredSettings {
+            settings: serde_json::from_str(text(&item, "data")?).map_err(backend)?,
+            version: Some(version_of(&item)?),
+        })
+    }
+
+    async fn save_settings(
+        &self,
+        user_id: &str,
+        settings: &Settings,
+        expected_version: Option<u64>,
+    ) -> Result<(), StoreError> {
+        let mut item = key(user_id, SETTINGS);
+        item.insert(
+            "data".into(),
+            s(&serde_json::to_string(settings).map_err(backend)?),
+        );
+        item.insert("version".into(), n(expected_version.map_or(1, |v| v + 1)));
+        let put = self
+            .client
+            .put_item()
+            .table_name(&self.table)
+            .set_item(Some(item));
+        conditional_put(put, expected_version).await
     }
 
     async fn delete_user(&self, user_id: &str) -> Result<(), StoreError> {
@@ -114,6 +140,37 @@ impl UserStore for DynamoStore {
         }
         Ok(())
     }
+}
+
+/// Puts the item only if no item is there yet (`None`) or its version is `expected_version`.
+async fn conditional_put(
+    put: aws_sdk_dynamodb::operation::put_item::builders::PutItemFluentBuilder,
+    expected_version: Option<u64>,
+) -> Result<(), StoreError> {
+    let put = match expected_version {
+        None => put.condition_expression("attribute_not_exists(pk)"),
+        Some(version) => put
+            .condition_expression("version = :expected")
+            .expression_attribute_values(":expected", n(version)),
+    };
+    match put.send().await {
+        Ok(_) => Ok(()),
+        Err(error)
+            if error
+                .as_service_error()
+                .is_some_and(|e| e.is_conditional_check_failed_exception()) =>
+        {
+            Err(StoreError::Conflict)
+        }
+        Err(error) => Err(backend(error)),
+    }
+}
+
+fn version_of(item: &Item) -> Result<u64, StoreError> {
+    item.get("version")
+        .and_then(|value| value.as_n().ok())
+        .and_then(|value| value.parse().ok())
+        .ok_or_else(|| StoreError::Backend("attribute `version` missing".to_owned()))
 }
 
 fn partition(user_id: &str) -> String {
@@ -143,11 +200,7 @@ fn text<'a>(item: &'a Item, name: &str) -> Result<&'a str, StoreError> {
 }
 
 fn tokens_of(item: &Item) -> Result<Tokens, StoreError> {
-    let version = item
-        .get("version")
-        .and_then(|value| value.as_n().ok())
-        .and_then(|value| value.parse().ok())
-        .ok_or_else(|| StoreError::Backend("attribute `version` missing".to_owned()))?;
+    let version = version_of(item)?;
     let expires_at = DateTime::parse_from_rfc3339(text(item, "expires_at")?)
         .map_err(backend)?
         .with_timezone(&Utc);

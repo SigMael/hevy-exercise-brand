@@ -1,14 +1,16 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { brandColor } from '../../core/brand-colors';
 import { TranslatePipe } from '../../core/i18n';
-import { BrandGroup } from '../../core/models';
+import { BrandGroup, KnownBrand, Variant } from '../../core/models';
+import { BrandSelect } from '../../ui/brand-select';
+import { BrandTag } from '../../ui/brand-tag';
 
-/** One movement and its copies, one per machine brand. */
+/** One movement and its copies, one per machine brand, each brand open to correction. */
 @Component({
   selector: 'app-group-card',
-  imports: [TranslatePipe, RouterLink],
+  imports: [TranslatePipe, RouterLink, BrandTag, BrandSelect],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let g = group();
@@ -28,20 +30,35 @@ import { BrandGroup } from '../../core/models';
         @for (variant of g.variants; track variant.template_id) {
           <li>
             <span class="title">{{ variant.title }}</span>
-            @if (variant.brand; as brand) {
-              <span class="tag">
-                {{ brand.brand_name }}
-                @if (brand.line) {
-                  <span class="line">· {{ brand.line }}</span>
-                }
-              </span>
+            @if (editing()) {
+              <app-brand-select
+                [templateId]="variant.template_id"
+                [title]="variant.title"
+                [known]="known()"
+                [chosen]="chosen(variant)"
+                (saved)="changed.emit()"
+              />
             } @else {
-              <span class="tag none">{{ 'duplicates.noBrand' | t }}</span>
+              <app-brand-tag
+                [name]="variant.brand?.brand_name ?? null"
+                [line]="variant.brand?.line ?? null"
+                [color]="color(variant)"
+              />
             }
           </li>
         }
       </ul>
-      <a class="open" [routerLink]="['/groups', g.key]">{{ 'history.open' | t }} →</a>
+      <div class="actions">
+        <a class="open" [routerLink]="['/groups', g.key]">{{ 'history.open' | t }} →</a>
+        <button
+          type="button"
+          class="link-button"
+          [attr.aria-pressed]="editing()"
+          (click)="editing.set(!editing())"
+        >
+          {{ (editing() ? 'brands.done' : 'brands.fix') | t }}
+        </button>
+      </div>
     </article>
   `,
   styles: `
@@ -71,25 +88,15 @@ import { BrandGroup } from '../../core/models';
       justify-content: space-between;
       gap: 4px 12px;
     }
-    .tag {
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--series-1);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .tag.none {
-      background: var(--surface-2);
-      color: var(--text-secondary);
-      font-weight: 400;
-    }
-    .line {
-      font-weight: 400;
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
     }
     .open {
-      display: inline-block;
-      margin-top: 12px;
       color: var(--link);
       font-weight: 600;
     }
@@ -97,4 +104,20 @@ import { BrandGroup } from '../../core/models';
 })
 export class GroupCard {
   readonly group = input.required<BrandGroup>();
+  /** Colour slot of each brand, by brand id. */
+  readonly colors = input<Record<string, number>>({});
+  readonly known = input<KnownBrand[]>([]);
+  /** A brand was changed: the page reads the exercises again. */
+  readonly changed = output<void>();
+
+  protected readonly editing = signal(false);
+
+  protected color(variant: Variant): string {
+    return brandColor(variant.brand, this.colors());
+  }
+
+  protected chosen(variant: Variant): string | null | undefined {
+    if (!variant.chosen) return undefined;
+    return variant.brand?.brand_id ?? null;
+  }
 }

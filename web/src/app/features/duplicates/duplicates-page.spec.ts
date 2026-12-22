@@ -52,11 +52,14 @@ describe('DuplicatesPage', () => {
             {
               template_id: 'c-1',
               title: 'Chest Press (Nautilus)',
-              brand: { brand_id: 'nautilus', brand_name: 'Nautilus', line: null },
+              brand: { brand_id: 'nautilus', brand_name: 'Nautilus', line: null, chosen: false },
+              chosen: false,
             },
           ],
         },
       ],
+      colors: { nautilus: 2 },
+      known: [{ id: 'nautilus', name: 'Nautilus' }],
     };
     const page = await show((http) => http.expectOne('api/duplicates').flush(duplicates));
 
@@ -65,7 +68,7 @@ describe('DuplicatesPage', () => {
     expect(page.querySelector('app-group-card .note')?.textContent).toContain(
       'Chest Press (Machine)',
     );
-    expect(page.querySelector('app-group-card .tag')?.textContent).toContain('Nautilus');
+    expect(page.querySelector('app-group-card app-brand-tag')?.textContent).toContain('Nautilus');
   });
 
   it('says what went wrong when Hevy is down, with a way to retry', async () => {

@@ -36,6 +36,7 @@ const HISTORY: GroupHistory = {
   thumbnail_url: null,
   machines: [machine('a'), machine('b')],
   sessions: [session('a', 1), session('b', 5), session('a', 9)],
+  colors: {},
 };
 
 describe('exercise page', () => {

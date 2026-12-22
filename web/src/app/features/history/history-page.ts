@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { Api } from '../../core/api';
+import { MachineStyle, machineStyles } from '../../core/brand-colors';
 import { I18n, TranslatePipe } from '../../core/i18n';
 import { GroupHistory, Machine, SetLine, TopSet } from '../../core/models';
 import { problemKey, problemOf } from '../../core/problem';
@@ -22,10 +23,10 @@ import {
   setMarkers,
 } from './exercise-page.model';
 import { LoadChart } from './load-chart';
-import { machineColor } from './load-chart.model';
 import { LoggingPreview } from './logging-preview';
 import { MachinePicker } from './machine-picker';
 import { machineLabel } from './machine-label';
+import { Swatch } from '../../ui/swatch';
 
 /**
  * One exercise as it could be in Hevy: a single exercise per movement, the machine picked on
@@ -33,7 +34,15 @@ import { machineLabel } from './machine-label';
  */
 @Component({
   selector: 'app-history-page',
-  imports: [TranslatePipe, RouterLink, ConnectPanel, LoadChart, MachinePicker, LoggingPreview],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    ConnectPanel,
+    LoadChart,
+    MachinePicker,
+    LoggingPreview,
+    Swatch,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history-page.html',
   styleUrl: './history-page.css',
@@ -67,8 +76,14 @@ export class HistoryPage {
     this.history.hasValue() ? previousOn(this.history.value(), this.selected()) : null,
   );
 
+  /** Each machine in its brand's colour, the user's. */
+  protected readonly styles = computed(() =>
+    this.history.hasValue()
+      ? machineStyles(this.history.value().machines, this.history.value().colors)
+      : new Map<string, MachineStyle>(),
+  );
+
   protected readonly problemKey = problemKey;
-  protected readonly color = machineColor;
   protected readonly markers = setMarkers;
 
   protected label(machine: Machine): string {
@@ -77,10 +92,6 @@ export class HistoryPage {
 
   protected machineOf(templateId: string): Machine | undefined {
     return this.history.value()?.machines.find((m) => m.template_id === templateId);
-  }
-
-  protected machineIndex(templateId: string): number {
-    return this.history.value()?.machines.findIndex((m) => m.template_id === templateId) ?? 0;
   }
 
   protected topSet(set: TopSet | SetLine | null | undefined): string {

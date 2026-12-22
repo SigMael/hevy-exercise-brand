@@ -1,11 +1,5 @@
+import { MachineStyle, NO_BRAND_COLOR } from '../../core/brand-colors';
 import { Machine, Session } from '../../core/models';
-
-/** Categorical slots in styles.css; a machine past the last one is drawn in grey. */
-export const SERIES_SLOTS = 8;
-
-export function machineColor(index: number): string {
-  return index < SERIES_SLOTS ? `var(--series-${index + 1})` : 'var(--text-secondary)';
-}
 
 export interface Box {
   width: number;
@@ -25,6 +19,7 @@ export interface Point {
 export interface Line {
   machine: Machine;
   color: string;
+  dashed: boolean;
   points: Point[];
   /** SVG path through the points. */
   path: string;
@@ -52,10 +47,15 @@ export interface LoadChart {
 const LABEL_GAP = 14;
 
 /**
- * Top-set weight over time, one line per machine that has weighted sessions. Each machine
- * keeps its colour from its place in `machines`, whatever the others have.
+ * Top-set weight over time, one line per machine that has weighted sessions, in the style
+ * of its brand (`styles`, by template id) whatever the other machines are.
  */
-export function loadChart(machines: Machine[], sessions: Session[], box: Box): LoadChart | null {
+export function loadChart(
+  machines: Machine[],
+  sessions: Session[],
+  box: Box,
+  styles: Map<string, MachineStyle>,
+): LoadChart | null {
   const weighted = sessions.filter((s) => s.top_set.weight_kg !== null);
   if (!weighted.length) return null;
 
@@ -73,7 +73,7 @@ export function loadChart(machines: Machine[], sessions: Session[], box: Box): L
   const y = (weight: number) => box.top + plotHeight - (weight / yMax) * plotHeight;
 
   const lines: Line[] = machines
-    .map((machine, index) => {
+    .map((machine) => {
       const points = weighted
         .filter((s) => s.template_id === machine.template_id)
         .map((session) => ({
@@ -82,7 +82,8 @@ export function loadChart(machines: Machine[], sessions: Session[], box: Box): L
           session,
         }));
       const path = points.map((p, i) => `${i ? 'L' : 'M'}${round(p.x)},${round(p.y)}`).join('');
-      return { machine, color: machineColor(index), points, path, labelY: 0 };
+      const style = styles.get(machine.template_id) ?? { color: NO_BRAND_COLOR, dashed: false };
+      return { machine, ...style, points, path, labelY: 0 };
     })
     .filter((line) => line.points.length > 0);
   spreadLabels(lines, box.top, box.height - box.bottom);

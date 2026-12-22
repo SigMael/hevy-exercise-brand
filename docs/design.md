@@ -34,8 +34,20 @@ Sources: the Hevy developer portal and the community OpenAPI description used by
 
 The app writes nothing to Hevy: no notes, no merge, no new exercise. It presents, on the user's
 real data, what an exercise page could be in Hevy with the machine as a choice on the exercise.
-Exercises and histories are read when a page is opened and never stored; only the OAuth tokens
-are kept, and deleted with "Disconnect and delete my data".
+Exercises and histories are read when a page is opened and never stored. Kept per user: the
+OAuth tokens and the brand settings (brands created, spellings added, colour of each brand, and
+the brand chosen for some exercises, by template id, never a title). Both are deleted with
+"Disconnect and delete my data".
+
+## User brands and colours
+
+- A brand gets the least used of the 8 categorical colours the first time it is met (most used
+  brands first) and keeps it; the user can change it. Colour follows the brand, never its rank.
+- The user's choice for an exercise wins over its title: another brand, or none. When it names
+  another brand than the title, the whole title becomes the base movement.
+- Suggested brands: a word inside brackets, or the last word of a title, shared by at least two
+  custom exercises with no brand, that is not a word of Hevy's built-in exercise titles nor a
+  common French exercise word.
 
 ## Privacy
 

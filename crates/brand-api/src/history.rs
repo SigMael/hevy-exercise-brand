@@ -1,6 +1,8 @@
 //! `GET /api/groups/{key}/history`: the sessions of one duplicated movement, on each of its
 //! machines, read live from Hevy and never stored. Workout titles are not passed on.
 
+use std::collections::BTreeMap;
+
 use axum::Json;
 use axum::extract::{Path, State};
 use axum_extra::extract::SignedCookieJar;
@@ -13,6 +15,7 @@ use serde::Serialize;
 use crate::AppState;
 use crate::auth::session_user;
 use crate::error::ApiError;
+use crate::settings;
 use crate::tokens::access_token;
 
 #[derive(Debug, Serialize)]
@@ -25,6 +28,8 @@ pub struct GroupHistory {
     pub machines: Vec<Machine>,
     /// Oldest first.
     pub sessions: Vec<Session>,
+    /// Colour slot of each brand, by brand id.
+    pub colors: BTreeMap<String, u8>,
 }
 
 #[derive(Debug, Serialize)]
@@ -46,8 +51,12 @@ pub async fn history(
 ) -> Result<Json<GroupHistory>, ApiError> {
     let user_id = session_user(&jar)?;
     let token = access_token(&state, &user_id).await?;
-    let templates = state.hevy.templates(&token).await?;
-    let group = group_by_brand(&templates, &state.catalog)
+    let (templates, mut stored) = tokio::try_join!(
+        async { Ok::<_, ApiError>(state.hevy.templates(&token).await?) },
+        settings::load(&state, &user_id),
+    )?;
+    let catalog = stored.settings.catalog(&state.catalog);
+    let group = group_by_brand(&templates, &catalog, &stored.settings.choices)
         .into_iter()
         .find(|group| group.key == key)
         .ok_or(ApiError::NotFound("no such duplicated movement"))?;
@@ -60,6 +69,12 @@ pub async fn history(
     }))
     .await?;
     let history = movement_history(&histories);
+    let met: Vec<(String, String)> = machines
+        .iter()
+        .filter_map(|(_, _, brand, _)| brand.as_ref())
+        .map(|b| (b.brand_id.clone(), b.brand_name.clone()))
+        .collect();
+    settings::welcome(&state, &user_id, &mut stored, &met).await?;
 
     let machines = machines
         .into_iter()
@@ -80,6 +95,7 @@ pub async fn history(
         base: group.base,
         machines,
         sessions: history.sessions,
+        colors: stored.settings.colors(),
     }))
 }
 

@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::catalog::Catalog;
 use crate::hevy::ExerciseTemplate;
-use crate::title::{BrandMatch, parse_title};
+use crate::title::{BrandChoice, BrandMatch, parse_title, parse_title_with};
 
 /// One movement done on several machines: "Leg Curl" on Technogym, Matrix and Cybex.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -26,6 +26,8 @@ pub struct Variant {
     pub title: String,
     /// `None` for a custom exercise with the same base and no brand in its title.
     pub brand: Option<BrandMatch>,
+    /// The user chose its brand, or chose none.
+    pub chosen: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -47,13 +49,21 @@ impl BrandGroup {
 }
 
 /// Custom exercises grouped by base movement, keeping only groups with a brand duplicate.
-/// Largest groups first.
-pub fn group_by_brand(templates: &[ExerciseTemplate], catalog: &Catalog) -> Vec<BrandGroup> {
+/// The user's `choices` of brand, by template id, win over the titles. Largest groups first.
+pub fn group_by_brand(
+    templates: &[ExerciseTemplate],
+    catalog: &Catalog,
+    choices: &BTreeMap<String, BrandChoice>,
+) -> Vec<BrandGroup> {
     let mut groups: BTreeMap<String, BrandGroup> = BTreeMap::new();
     let mut standards: BTreeMap<String, StandardExercise> = BTreeMap::new();
 
     for template in templates {
-        let parsed = parse_title(&template.title, catalog);
+        let parsed = if template.is_custom {
+            parse_title_with(&template.title, catalog, choices.get(&template.id))
+        } else {
+            parse_title(&template.title, catalog)
+        };
         if parsed.key.is_empty() {
             continue;
         }
@@ -84,6 +94,7 @@ pub fn group_by_brand(templates: &[ExerciseTemplate], catalog: &Catalog) -> Vec<
             template_id: template.id.clone(),
             title: template.title.clone(),
             brand: parsed.brand,
+            chosen: choices.contains_key(&template.id),
         });
     }
 
@@ -119,7 +130,34 @@ mod tests {
     }
 
     fn groups(templates: &[ExerciseTemplate]) -> Vec<BrandGroup> {
-        group_by_brand(templates, &Catalog::built_in())
+        group_by_brand(templates, &Catalog::built_in(), &BTreeMap::new())
+    }
+
+    #[test]
+    fn a_chosen_brand_joins_the_group_of_its_movement() {
+        let choices = BTreeMap::from([(
+            "2".to_owned(),
+            BrandChoice {
+                brand_id: Some("cybex".into()),
+                line: None,
+            },
+        )]);
+        let result = group_by_brand(
+            &[
+                template("1", "Leg Curl (Technogym)", true),
+                template("2", "Leg Curl", true),
+            ],
+            &Catalog::built_in(),
+            &choices,
+        );
+
+        let brands: Vec<Option<&str>> = result[0]
+            .variants
+            .iter()
+            .map(|v| v.brand.as_ref().map(|b| b.brand_id.as_str()))
+            .collect();
+        assert_eq!(brands, [Some("cybex"), Some("technogym")]);
+        assert!(result[0].variants[0].brand.as_ref().unwrap().chosen);
     }
 
     #[test]

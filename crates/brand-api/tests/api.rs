@@ -341,3 +341,123 @@ async fn an_unknown_movement_is_not_found() {
 
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
 }
+
+impl TestApp {
+    async fn send_json(&mut self, method: &str, uri: &str, body: Value) -> Response<Body> {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        self.send(request).await
+    }
+
+    /// One page of exercises, read as often as asked.
+    async fn mount_one_page(&self, templates: Value) {
+        Mock::given(method("GET"))
+            .and(path("/v1/exercise_templates"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "page": 1, "page_count": 1, "exercise_templates": templates
+            })))
+            .mount(&self.hevy)
+            .await;
+    }
+}
+
+#[tokio::test]
+async fn brands_get_a_colour_each_and_keep_it() {
+    let mut test = TestApp::start().await;
+    test.connect(3600).await;
+    test.mount_one_page(json!([
+        { "id": "c-1", "title": "Leg Curl (Matrix)", "is_custom": true },
+        { "id": "c-2", "title": "Leg Curl (Matrix V2)", "is_custom": true },
+        { "id": "c-3", "title": "Leg Curl Technogym", "is_custom": true }
+    ]))
+    .await;
+
+    let first = json_body(test.get("/api/duplicates").await).await;
+    assert_eq!(first["colors"], json!({ "matrix": 0, "technogym": 1 }));
+
+    let recolour = test
+        .send_json("PATCH", "/api/brands/technogym", json!({ "color": 4 }))
+        .await;
+    assert_eq!(recolour.status(), StatusCode::NO_CONTENT);
+    let again = json_body(test.get("/api/duplicates").await).await;
+    assert_eq!(again["colors"], json!({ "matrix": 0, "technogym": 4 }));
+}
+
+#[tokio::test]
+async fn the_user_creates_brands_and_gives_them_to_exercises() {
+    let mut test = TestApp::start().await;
+    test.connect(3600).await;
+    test.mount_one_page(json!([
+        { "id": "c-1", "title": "Leg Press (Eleiko)", "is_custom": true },
+        { "id": "c-2", "title": "Hack Squat eleiko", "is_custom": true },
+        { "id": "c-3", "title": "Leg Press", "is_custom": true },
+        { "id": "c-4", "title": "Leg Press (Matrix)", "is_custom": true }
+    ]))
+    .await;
+
+    let brands = json_body(test.get("/api/brands").await).await;
+    assert_eq!(brands["suggestions"][0]["name"], "Eleiko");
+
+    let created = test
+        .send_json(
+            "POST",
+            "/api/brands",
+            json!({ "name": "Eleiko", "template_ids": ["c-3"] }),
+        )
+        .await;
+    assert_eq!(created.status(), StatusCode::CREATED);
+    assert_eq!(json_body(created).await["id"], "u-eleiko");
+    let twice = test
+        .send_json("POST", "/api/brands", json!({ "name": "eleiko" }))
+        .await;
+    assert_eq!(twice.status(), StatusCode::CONFLICT);
+
+    let brands = json_body(test.get("/api/brands").await).await;
+    let eleiko = brands["brands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "u-eleiko")
+        .unwrap();
+    assert_eq!(eleiko["exercises"].as_array().unwrap().len(), 3);
+    assert!(brands["suggestions"].as_array().unwrap().is_empty());
+
+    let duplicates = json_body(test.get("/api/duplicates").await).await;
+    let press = &duplicates["groups"][0];
+    assert_eq!(press["key"], "leg press");
+    assert_eq!(press["variants"].as_array().unwrap().len(), 3);
+
+    let none = test
+        .send_json(
+            "PUT",
+            "/api/exercises/c-4/brand",
+            json!({ "brand_id": null }),
+        )
+        .await;
+    assert_eq!(none.status(), StatusCode::NO_CONTENT);
+    let unknown = test
+        .send_json(
+            "PUT",
+            "/api/exercises/c-4/brand",
+            json!({ "brand_id": "nope" }),
+        )
+        .await;
+    assert_eq!(unknown.status(), StatusCode::NOT_FOUND);
+    let duplicates = json_body(test.get("/api/duplicates").await).await;
+    assert_eq!(
+        duplicates["groups"][0]["variants"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+
+    test.send(Request::delete("/api/me").body(Body::empty()).unwrap())
+        .await;
+    let settings = test.store.settings("user-1").await.unwrap();
+    assert_eq!(settings.version, None);
+}

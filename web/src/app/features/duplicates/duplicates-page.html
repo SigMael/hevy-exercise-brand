@@ -21,16 +21,22 @@
           <ul class="brands">
             @for (brand of data.brands; track brand.id) {
               <li>
-                <span class="brand-name">{{ brand.name }}</span>
+                <app-brand-tag [name]="brand.name" [color]="slotColor(data.colors[brand.id])" />
                 <span class="badge">{{ brand.exercises }}</span>
               </li>
             }
           </ul>
+          <a class="manage" routerLink="/brands">{{ 'brands.manage' | t }} →</a>
         </section>
       }
 
       @for (group of data.groups; track group.key) {
-        <app-group-card [group]="group" />
+        <app-group-card
+          [group]="group"
+          [colors]="data.colors"
+          [known]="data.known"
+          (changed)="duplicates.reload()"
+        />
       } @empty {
         <p class="state">{{ 'duplicates.empty' | t }}</p>
       }

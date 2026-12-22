@@ -1,5 +1,11 @@
 import { Machine, Session } from '../../core/models';
+import { MachineStyle } from '../../core/brand-colors';
 import { Box, dateTicks, loadChart, niceTicks } from './load-chart.model';
+
+const STYLES = new Map<string, MachineStyle>([
+  ['a', { color: 'var(--series-1)', dashed: false }],
+  ['c', { color: 'var(--series-1)', dashed: true }],
+]);
 
 const BOX: Box = { width: 600, height: 240, top: 10, right: 100, bottom: 30, left: 40 };
 
@@ -42,11 +48,12 @@ describe('load chart', () => {
       [machine('a'), machine('unused'), machine('c')],
       [session('a', 1, 50), session('c', 8, 80), session('a', 15, 55)],
       BOX,
+      STYLES,
     )!;
 
-    expect(chart.lines.map((l) => [l.machine.template_id, l.color])).toEqual([
-      ['a', 'var(--series-1)'],
-      ['c', 'var(--series-3)'],
+    expect(chart.lines.map((l) => [l.machine.template_id, l.color, l.dashed])).toEqual([
+      ['a', 'var(--series-1)', false],
+      ['c', 'var(--series-1)', true],
     ]);
     expect(chart.lines[0].points).toHaveLength(2);
     expect(chart.lines[0].points[0].x).toBe(BOX.left);
@@ -58,6 +65,7 @@ describe('load chart', () => {
       [machine('a'), machine('b')],
       [session('a', 1, 60), session('b', 2, 61)],
       BOX,
+      STYLES,
     )!;
 
     const [first, second] = chart.lines.map((l) => l.labelY).sort((p, q) => p - q);
@@ -65,6 +73,6 @@ describe('load chart', () => {
   });
 
   it('draws nothing for bodyweight-only history', () => {
-    expect(loadChart([machine('a')], [session('a', 1, null)], BOX)).toBeNull();
+    expect(loadChart([machine('a')], [session('a', 1, null)], BOX, STYLES)).toBeNull();
   });
 });

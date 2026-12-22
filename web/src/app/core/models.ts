@@ -6,6 +6,15 @@ export interface Duplicates {
   brands: BrandCount[];
   /** Largest groups first. */
   groups: BrandGroup[];
+  /** Colour slot (0 to 7) of each brand, by brand id. */
+  colors: Record<string, number>;
+  /** Every brand an exercise can be given, by name. */
+  known: KnownBrand[];
+}
+
+export interface KnownBrand {
+  id: string;
+  name: string;
 }
 
 export interface BrandCount {
@@ -28,6 +37,8 @@ export interface Variant {
   title: string;
   /** Null for a custom copy with no brand in its title. */
   brand: BrandMatch | null;
+  /** The user chose its brand, or chose none. */
+  chosen: boolean;
 }
 
 export interface BrandMatch {
@@ -35,6 +46,8 @@ export interface BrandMatch {
   brand_name: string;
   /** Product line or generation: "Pure Kraft", "Old"... */
   line: string | null;
+  /** Set by the user rather than read from the title. */
+  chosen: boolean;
 }
 
 export interface StandardExercise {
@@ -53,6 +66,8 @@ export interface GroupHistory {
   machines: Machine[];
   /** Oldest first, all machines together. */
   sessions: Session[];
+  /** Colour slot of each brand, by brand id. */
+  colors: Record<string, number>;
 }
 
 export interface Machine {
@@ -91,4 +106,46 @@ export interface SetLine {
   set_type: string;
   weight_kg: number | null;
   reps: number | null;
+}
+
+/** `GET /api/brands`. */
+export interface Brands {
+  /** Brands with exercises, or set up by the user; most exercises first. */
+  brands: BrandEntry[];
+  known: KnownBrand[];
+  /** Words that look like brands in several titles; most exercises first. */
+  suggestions: Suggestion[];
+  /** Custom exercises with no brand, by title. */
+  unbranded: ExerciseRef[];
+}
+
+export interface BrandEntry {
+  id: string;
+  name: string;
+  color: number | null;
+  /** Created by the user. */
+  custom: boolean;
+  /** Spellings the user added. */
+  aliases: string[];
+  exercises: ExerciseRef[];
+}
+
+export interface Suggestion {
+  name: string;
+  exercises: ExerciseRef[];
+}
+
+export interface ExerciseRef {
+  template_id: string;
+  title: string;
+  /** Set by the user rather than read from the title. */
+  chosen: boolean;
+  line: string | null;
+}
+
+/** `PATCH /api/brands/{id}`: what is left out stays as it is. */
+export interface BrandChanges {
+  name?: string;
+  aliases?: string[];
+  color?: number;
 }

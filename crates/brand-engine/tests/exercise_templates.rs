@@ -21,7 +21,11 @@ const PAGE: &str = r#"{
 #[test]
 fn groups_a_hevy_page() {
     let page: ExerciseTemplatePage = serde_json::from_str(PAGE).unwrap();
-    let groups = group_by_brand(&page.exercise_templates, &Catalog::built_in());
+    let groups = group_by_brand(
+        &page.exercise_templates,
+        &Catalog::built_in(),
+        &Default::default(),
+    );
 
     let summary: Vec<(&str, usize, Option<&str>)> = groups
         .iter()

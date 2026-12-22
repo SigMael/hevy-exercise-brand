@@ -82,6 +82,18 @@ button:disabled {
   opacity: 0.55;
 }
 
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  opacity: 0.9;
+}
+
 .link-button {
   padding: 0;
   border: none;

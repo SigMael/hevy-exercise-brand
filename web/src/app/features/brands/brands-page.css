@@ -1,0 +1,138 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+h2 {
+  margin: 0 0 4px;
+}
+
+.back {
+  color: var(--link);
+}
+
+.failure {
+  margin: 0;
+}
+
+ul {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.suggestions .note {
+  display: block;
+}
+
+.brand header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.brand header .link-button {
+  margin-left: auto;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+/* 24px targets, with a ring for the one chosen. */
+.color {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--surface-1);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.color:hover:not(:disabled) {
+  background: inherit;
+}
+
+.color[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--text-primary);
+}
+
+.aliases {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+input[type='text'],
+input[type='search'] {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+details {
+  margin-top: 12px;
+}
+
+summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+.by-you {
+  margin-left: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.create input {
+  flex: 1 1 180px;
+}
+
+.filter {
+  width: 100%;
+  margin-top: 12px;
+  box-sizing: border-box;
+}
+
+.exercises label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand header .note {
+  margin: 0;
+}

@@ -16,7 +16,7 @@
           <p class="note">{{ 'exercise.replaces' | t: { n: data.machines.length } }}</p>
         </div>
       </header>
-      <app-machine-picker [machines]="data.machines" [(selected)]="selected" />
+      <app-machine-picker [machines]="data.machines" [styles]="styles()" [(selected)]="selected" />
 
       @if (machine(); as m) {
         <section class="card stats">
@@ -51,10 +51,12 @@
               </tr>
             </thead>
             <tbody>
-              @for (machine of data.machines; track machine.template_id; let i = $index) {
+              @for (machine of data.machines; track machine.template_id) {
                 <tr>
                   <th scope="row">
-                    <span class="swatch" [style.background]="color(i)"></span>
+                    @if (styles().get(machine.template_id); as style) {
+                      <app-swatch [color]="style.color" [dashed]="style.dashed" />
+                    }
                     {{ label(machine) }}
                     <span class="title">{{ machine.title }}</span>
                   </th>
@@ -79,6 +81,7 @@
         <app-load-chart
           [machines]="data.machines"
           [sessions]="data.sessions"
+          [styles]="styles()"
           [selected]="selected()"
         />
       </section>
@@ -92,10 +95,9 @@
               @if (!machine()) {
                 @if (machineOf(session.template_id); as m) {
                   <span class="tag">
-                    <span
-                      class="swatch"
-                      [style.background]="color(machineIndex(session.template_id))"
-                    ></span>
+                    @if (styles().get(session.template_id); as style) {
+                      <app-swatch [color]="style.color" [dashed]="style.dashed" />
+                    }
                     {{ label(m) }}
                   </span>
                 }
