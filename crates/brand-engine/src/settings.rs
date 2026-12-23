@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::catalog::{Catalog, UserBrand};
+use crate::history::{Side, sides_key};
 use crate::normalize::{fold, folded_words};
 use crate::title::BrandChoice;
 
@@ -16,6 +17,12 @@ const MAX_NAME_CHARS: usize = 40;
 const MAX_ALIASES: usize = 10;
 const CUSTOM_PREFIX: &str = "u-";
 const MAX_IGNORED: usize = 200;
+/// More sessions than anyone marks: a bound on what one user can store.
+const MAX_MARKED_SESSIONS: usize = 5000;
+const MAX_SETS: usize = 60;
+const MAX_SETUPS: usize = 1000;
+const MAX_SETUP_FIELDS: usize = 10;
+const MAX_SETUP_CHARS: usize = 30;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Settings {
@@ -28,6 +35,20 @@ pub struct Settings {
     /// Suggested brands the user said are not brands, folded.
     #[serde(default)]
     pub ignored: Vec<String>,
+    /// How each set of a session was done, by `workout id:template id`, in the order logged.
+    /// Sessions with every set on both sides are left out.
+    #[serde(default)]
+    pub sides: BTreeMap<String, Vec<Side>>,
+    /// How each machine is set up (seat, back rest...), by template id.
+    #[serde(default)]
+    pub setups: BTreeMap<String, Vec<SetupField>>,
+}
+
+/// One setting of a machine: "Seat" "4".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetupField {
+    pub label: String,
+    pub value: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -58,6 +79,10 @@ pub enum SettingsError {
     UnknownBrand,
     #[error("only brands you created can be deleted")]
     NotCustom,
+    #[error("too many sets, or too many sessions marked")]
+    TooManySides,
+    #[error("at most 10 settings of 1 to 30 characters")]
+    InvalidSetup,
 }
 
 /// What may change on a brand; `None` leaves it as it is.
@@ -232,6 +257,61 @@ impl Settings {
         Ok(())
     }
 
+    /// Marks how each set of one session was done; all on both sides forgets the session.
+    pub fn mark_sides(
+        &mut self,
+        workout_id: &str,
+        template_id: &str,
+        sides: Vec<Side>,
+    ) -> Result<(), SettingsError> {
+        if sides.len() > MAX_SETS {
+            return Err(SettingsError::TooManySides);
+        }
+        let key = sides_key(workout_id, template_id);
+        if sides.iter().all(|side| *side == Side::Both) {
+            self.sides.remove(&key);
+            return Ok(());
+        }
+        if !self.sides.contains_key(&key) && self.sides.len() >= MAX_MARKED_SESSIONS {
+            return Err(SettingsError::TooManySides);
+        }
+        self.sides.insert(key, sides);
+        Ok(())
+    }
+
+    /// Replaces how a machine is set up; no field forgets it. Empty values are dropped.
+    pub fn set_setup(
+        &mut self,
+        template_id: &str,
+        fields: Vec<SetupField>,
+    ) -> Result<(), SettingsError> {
+        let fields: Vec<SetupField> = fields
+            .into_iter()
+            .map(|f| SetupField {
+                label: f.label.trim().to_owned(),
+                value: f.value.trim().to_owned(),
+            })
+            .filter(|f| !f.value.is_empty())
+            .collect();
+        let too_long = |text: &str| text.chars().count() > MAX_SETUP_CHARS;
+        if fields.len() > MAX_SETUP_FIELDS
+            || fields
+                .iter()
+                .any(|f| f.label.is_empty() || too_long(&f.label) || too_long(&f.value))
+        {
+            return Err(SettingsError::InvalidSetup);
+        }
+        if fields.is_empty() {
+            self.setups.remove(template_id);
+            return Ok(());
+        }
+        if !self.setups.contains_key(template_id) && self.setups.len() >= MAX_SETUPS {
+            return Err(SettingsError::InvalidSetup);
+        }
+        self.setups.insert(template_id.to_owned(), fields);
+        Ok(())
+    }
+
     /// The least used colour, the first one among equals.
     fn next_color(&self) -> u8 {
         (0..COLOR_SLOTS)
@@ -365,6 +445,38 @@ mod tests {
         settings.ignore_suggestion("Salle Bas").unwrap();
         settings.ignore_suggestion("salle bas").unwrap();
         assert_eq!(settings.ignored, ["salle bas"]);
+    }
+
+    #[test]
+    fn sides_on_both_sides_are_not_kept() {
+        let mut settings = Settings::default();
+        settings
+            .mark_sides("w1", "t1", vec![Side::Both, Side::Left, Side::Right])
+            .unwrap();
+        assert_eq!(settings.sides["w1:t1"][1], Side::Left);
+
+        settings.mark_sides("w1", "t1", vec![Side::Both]).unwrap();
+        assert!(settings.sides.is_empty());
+    }
+
+    #[test]
+    fn a_setup_keeps_its_filled_fields() {
+        let field = |label: &str, value: &str| SetupField {
+            label: label.into(),
+            value: value.into(),
+        };
+        let mut settings = Settings::default();
+        settings
+            .set_setup("t1", vec![field(" Seat ", "4"), field("Back rest", " ")])
+            .unwrap();
+        assert_eq!(settings.setups["t1"], [field("Seat", "4")]);
+
+        assert_eq!(
+            settings.set_setup("t1", vec![field("", "4")]),
+            Err(SettingsError::InvalidSetup)
+        );
+        settings.set_setup("t1", vec![]).unwrap();
+        assert!(settings.setups.is_empty());
     }
 
     #[test]

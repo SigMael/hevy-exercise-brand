@@ -19,8 +19,9 @@ pub use catalog::{Brand, Catalog, CatalogError, UserBrand};
 pub use grouping::{BrandGroup, StandardExercise, Variant, group_by_brand};
 pub use hevy::{ExerciseTemplate, ExerciseTemplatePage};
 pub use history::{
-    HistorySet, LastTime, MachineSummary, MovementHistory, Session, TopSet, movement_history,
+    HistorySet, LastTime, MachineSummary, MovementHistory, Session, Side, TopSet, movement_history,
+    sides_key,
 };
-pub use settings::{BrandChanges, BrandSetting, COLOR_SLOTS, Settings, SettingsError};
+pub use settings::{BrandChanges, BrandSetting, COLOR_SLOTS, Settings, SettingsError, SetupField};
 pub use suggest::{BrandSuggestion, suggest_brands};
 pub use title::{BrandChoice, BrandMatch, ParsedTitle, parse_title, parse_title_with};

@@ -154,3 +154,62 @@ td {
   color: var(--text-secondary);
   font-weight: 600;
 }
+
+.setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setup h2 {
+  margin: 0;
+}
+
+.setup .note {
+  margin: 4px 0 0;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+dl div {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+dt {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.balance {
+  grid-column: 1 / -1;
+}
+
+.session header .sides {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.side {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}

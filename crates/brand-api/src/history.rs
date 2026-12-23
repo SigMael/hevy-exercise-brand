@@ -7,7 +7,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum_extra::extract::SignedCookieJar;
 use brand_engine::{
-    BrandGroup, BrandMatch, LastTime, Session, TopSet, group_by_brand, movement_history,
+    BrandGroup, BrandMatch, LastTime, Session, SetupField, TopSet, group_by_brand, movement_history,
 };
 use futures_util::future::try_join_all;
 use serde::Serialize;
@@ -30,6 +30,8 @@ pub struct GroupHistory {
     pub sessions: Vec<Session>,
     /// Colour slot of each brand, by brand id.
     pub colors: BTreeMap<String, u8>,
+    /// How each machine is set up, by template id: only those the user filled in.
+    pub setups: BTreeMap<String, Vec<SetupField>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -68,7 +70,12 @@ pub async fn history(
         async move { Ok::<_, ApiError>((id.clone(), hevy.exercise_history(token, id).await?)) }
     }))
     .await?;
-    let history = movement_history(&histories);
+    let mut history = movement_history(&histories);
+    for session in &mut history.sessions {
+        if let Some(sides) = stored.settings.sides.get(&session.sides_key()) {
+            session.mark_sides(sides);
+        }
+    }
     let met: Vec<(String, String)> = machines
         .iter()
         .filter_map(|(_, _, brand, _)| brand.as_ref())
@@ -76,6 +83,10 @@ pub async fn history(
         .collect();
     settings::welcome(&state, &user_id, &mut stored, &met).await?;
 
+    let setups = machines
+        .iter()
+        .filter_map(|(id, ..)| Some((id.clone(), stored.settings.setups.get(id)?.clone())))
+        .collect();
     let machines = machines
         .into_iter()
         .zip(history.machines)
@@ -96,6 +107,7 @@ pub async fn history(
         machines,
         sessions: history.sessions,
         colors: stored.settings.colors(),
+        setups,
     }))
 }
 

@@ -6,32 +6,50 @@ import {
   inject,
   input,
   linkedSignal,
+  signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Api } from '../../core/api';
 import { MachineStyle, machineStyles } from '../../core/brand-colors';
 import { I18n, TranslatePipe } from '../../core/i18n';
-import { GroupHistory, Machine, SetLine, TopSet } from '../../core/models';
+import {
+  GroupHistory,
+  Machine,
+  Session,
+  SetLine,
+  SetupField,
+  Side,
+  TopSet,
+} from '../../core/models';
 import { problemKey, problemOf } from '../../core/problem';
+import { Toasts } from '../../core/toasts';
+import { Segmented } from '../../ui/segmented';
+import { Sheet } from '../../ui/sheet';
+import { Skeleton } from '../../ui/skeleton';
+import { Swatch } from '../../ui/swatch';
 import { ConnectPanel } from '../connect/connect';
 import {
   ALL_MACHINES,
+  Mode,
   defaultMachine,
+  hasUnilateral,
+  inMode,
   previousOn,
   sessionsOn,
   setMarkers,
+  sideBalance,
 } from './exercise-page.model';
 import { LoadChart } from './load-chart';
 import { LoggingPreview } from './logging-preview';
 import { MachinePicker } from './machine-picker';
 import { machineLabel } from './machine-label';
-import { Skeleton } from '../../ui/skeleton';
-import { Swatch } from '../../ui/swatch';
+import { SetupEditor } from './setup-editor';
+import { SidesEditor } from './sides-editor';
 
 /**
  * One exercise as it could be in Hevy: a single exercise per movement, the machine picked on
- * it. Its history, records and "previous" values follow the machine chosen.
+ * it, with its setup. Sets done on one side are tracked apart from those on both sides.
  */
 @Component({
   selector: 'app-history-page',
@@ -44,6 +62,10 @@ import { Swatch } from '../../ui/swatch';
     LoggingPreview,
     Swatch,
     Skeleton,
+    Segmented,
+    Sheet,
+    SetupEditor,
+    SidesEditor,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './history-page.html',
@@ -52,6 +74,7 @@ import { Swatch } from '../../ui/swatch';
 export class HistoryPage {
   private readonly api = inject(Api);
   private readonly i18n = inject(I18n);
+  private readonly toasts = inject(Toasts);
 
   /** From the route: `/groups/:key`. */
   readonly key = input.required<string>();
@@ -62,21 +85,41 @@ export class HistoryPage {
     return error ? problemOf(error) : null;
   });
 
+  /** Starts on both sides, or on one side if that is all this movement has. */
+  protected readonly mode = linkedSignal<Mode>(() => {
+    const history = this.history.value();
+    if (!history || !hasUnilateral(history)) return 'bilateral';
+    return inMode(history, 'bilateral').sessions.length ? 'bilateral' : 'unilateral';
+  });
+  protected readonly modes = computed(() => [
+    { value: 'bilateral', label: this.i18n.t('mode.bilateral') },
+    { value: 'unilateral', label: this.i18n.t('mode.unilateral') },
+  ]);
+  /** The history as if only the sets of the mode chosen had been logged. */
+  protected readonly view = computed(() => {
+    const history = this.history.value();
+    return history ? inMode(history, this.mode()) : null;
+  });
+
   /** Starts on the machine used last, each time another exercise is loaded. */
   protected readonly selected = linkedSignal(() =>
     this.history.hasValue() ? defaultMachine(this.history.value()) : ALL_MACHINES,
   );
-  protected readonly machine = computed(() =>
-    this.history.hasValue()
-      ? (this.history.value().machines.find((m) => m.template_id === this.selected()) ?? null)
-      : null,
+  protected readonly machine = computed(
+    () => this.view()?.machines.find((m) => m.template_id === this.selected()) ?? null,
   );
-  protected readonly sessions = computed(() =>
-    this.history.hasValue() ? sessionsOn(this.history.value(), this.selected()) : [],
+  protected readonly sessions = computed(() => {
+    const view = this.view();
+    return view ? sessionsOn(view, this.selected()) : [];
+  });
+  protected readonly previous = computed(() => {
+    const view = this.view();
+    return view ? previousOn(view, this.selected()) : null;
+  });
+  protected readonly balance = computed(() =>
+    this.mode() === 'unilateral' ? sideBalance([...this.sessions()].reverse()) : null,
   );
-  protected readonly previous = computed(() =>
-    this.history.hasValue() ? previousOn(this.history.value(), this.selected()) : null,
-  );
+  protected readonly setup = computed(() => this.history.value()?.setups[this.selected()] ?? []);
 
   /** Each machine in its brand's colour, the user's. */
   protected readonly styles = computed(() =>
@@ -84,6 +127,10 @@ export class HistoryPage {
       ? machineStyles(this.history.value().machines, this.history.value().colors)
       : new Map<string, MachineStyle>(),
   );
+
+  protected readonly editingSetup = signal(false);
+  /** The session whose sets are being marked, as logged (all its sets). */
+  protected readonly marking = signal<Session | null>(null);
 
   protected readonly problemKey = problemKey;
   protected readonly markers = setMarkers;
@@ -94,6 +141,60 @@ export class HistoryPage {
 
   protected machineOf(templateId: string): Machine | undefined {
     return this.history.value()?.machines.find((m) => m.template_id === templateId);
+  }
+
+  /** Opens the marking of a session with all its sets, whatever the mode shown. */
+  protected mark(session: Session): void {
+    const logged = this.history
+      .value()
+      ?.sessions.find(
+        (s) => s.workout_id === session.workout_id && s.template_id === session.template_id,
+      );
+    this.marking.set(logged ?? null);
+  }
+
+  /** Shown at once, saved behind. */
+  protected saveSides(session: Session, sides: Side[]): void {
+    this.marking.set(null);
+    const same = (s: Session) =>
+      s.workout_id === session.workout_id && s.template_id === session.template_id;
+    this.history.update(
+      (history) =>
+        history && {
+          ...history,
+          sessions: history.sessions.map((s) =>
+            same(s)
+              ? { ...s, sets: s.sets.map((set, i) => ({ ...set, side: sides[i] ?? 'both' })) }
+              : s,
+          ),
+        },
+    );
+    this.api.markSides(session.workout_id, session.template_id, sides).subscribe({
+      error: () => this.notSaved(),
+    });
+  }
+
+  protected saveSetup(fields: SetupField[]): void {
+    this.editingSetup.set(false);
+    const templateId = this.selected();
+    this.history.update((history) => {
+      if (!history) return history;
+      const setups = { ...history.setups };
+      if (fields.length) setups[templateId] = fields;
+      else delete setups[templateId];
+      return { ...history, setups };
+    });
+    this.api.setSetup(templateId, fields).subscribe({ error: () => this.notSaved() });
+  }
+
+  private notSaved(): void {
+    this.toasts.show(this.i18n.t('toast.notSaved'));
+    this.history.reload();
+  }
+
+  /** "L", "R", "1×" after a set done on one side. */
+  protected sideMark(set: SetLine): string {
+    return set.side === 'both' ? '' : this.i18n.t(`sides.short.${set.side}`);
   }
 
   protected topSet(set: TopSet | SetLine | null | undefined): string {

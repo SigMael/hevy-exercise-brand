@@ -5,7 +5,7 @@
   }
   @case (null) {
     @if (history.hasValue()) {
-      @let data = history.value();
+      @let data = view()!;
       <p class="proposal">{{ 'exercise.proposal' | t }}</p>
       <header class="exercise">
         @if (data.thumbnail_url) {
@@ -17,6 +17,39 @@
         </div>
       </header>
       <app-machine-picker [machines]="data.machines" [styles]="styles()" [(selected)]="selected" />
+      <app-segmented
+        [segments]="modes()"
+        [label]="'mode.label' | t"
+        [value]="mode()"
+        (valueChange)="mode.set($any($event))"
+      />
+
+      @if (machine(); as m) {
+        <section class="card setup">
+          <div class="setup-head">
+            <h2>{{ 'setup.title' | t }}</h2>
+            <button type="button" class="link-button" (click)="editingSetup.set(true)">
+              {{ (setup().length ? 'setup.edit' : 'setup.add') | t }}
+            </button>
+          </div>
+          @if (setup().length) {
+            <dl>
+              @for (field of setup(); track $index) {
+                <div>
+                  <dt>{{ field.label }}</dt>
+                  <dd>{{ field.value }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p class="note">{{ 'setup.none' | t: { machine: label(m) } }}</p>
+          }
+        </section>
+      }
+
+      @if (mode() === 'unilateral' && !data.sessions.length) {
+        <p class="callout">{{ 'mode.noneYet' | t }}</p>
+      }
 
       @if (machine(); as m) {
         <section class="card stats">
@@ -33,11 +66,25 @@
             <span class="stat-label">{{ 'exercise.sessions' | t }}</span>
             <strong>{{ m.sessions }}</strong>
           </div>
+          @if (balance(); as b) {
+            <div class="balance">
+              <span class="stat-label">{{ 'sides.balance' | t: { date: day(b.start_time) } }}</span>
+              <span>
+                {{ 'sides.left' | t }} <strong>{{ topSet(b.left) }}</strong> ·
+                {{ 'sides.right' | t }} <strong>{{ topSet(b.right) }}</strong>
+              </span>
+            </div>
+          }
         </section>
 
         <section class="card">
           <h2>{{ 'exercise.whileLogging' | t }}</h2>
-          <app-logging-preview [exercise]="data.base" [machine]="m" [previous]="previous()" />
+          <app-logging-preview
+            [exercise]="data.base"
+            [machine]="m"
+            [previous]="previous()"
+            [unilateral]="mode() === 'unilateral'"
+          />
         </section>
       } @else {
         <section class="card">
@@ -92,6 +139,9 @@
           <article class="session">
             <header>
               <span>{{ day(session.start_time) }}</span>
+              <button type="button" class="link-button sides" (click)="mark(session)">
+                {{ 'sides.mark' | t }}
+              </button>
               @if (!machine()) {
                 @if (machineOf(session.template_id); as m) {
                   <span class="tag">
@@ -108,6 +158,9 @@
                 <li>
                   <span class="marker">{{ markers(session.sets)[i] }}</span>
                   {{ topSet(set) }}
+                  @if (sideMark(set); as side) {
+                    <span class="side">{{ side }}</span>
+                  }
                 </li>
               }
             </ol>
@@ -116,6 +169,29 @@
           <p class="note">{{ 'history.never' | t }}</p>
         }
       </section>
+
+      <app-sheet
+        [open]="editingSetup()"
+        [label]="'setup.title' | t"
+        (closed)="editingSetup.set(false)"
+      >
+        @if (machine(); as m) {
+          <app-setup-editor [machine]="label(m)" [initial]="setup()" (saved)="saveSetup($event)" />
+        }
+      </app-sheet>
+      <app-sheet
+        [open]="marking() !== null"
+        [label]="'sides.title' | t"
+        (closed)="marking.set(null)"
+      >
+        @if (marking(); as session) {
+          <app-sides-editor
+            [session]="session"
+            [when]="day(session.start_time)"
+            (saved)="saveSides(session, $event)"
+          />
+        }
+      </app-sheet>
     } @else {
       <app-skeleton [rows]="4" [chart]="true" />
     }

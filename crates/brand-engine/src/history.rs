@@ -42,8 +42,22 @@ impl SetLine {
             set_type: set.set_type.clone(),
             weight_kg: set.weight_kg,
             reps: set.reps,
+            side: Side::Both,
         }
     }
+}
+
+/// How a set was done, as the user marked it: Hevy does not record it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Side {
+    /// Both sides together: the default.
+    #[default]
+    Both,
+    /// One side at a time, the same on each.
+    Each,
+    Left,
+    Right,
 }
 
 impl TopSet {
@@ -67,6 +81,25 @@ pub struct SetLine {
     pub set_type: String,
     pub weight_kg: Option<f64>,
     pub reps: Option<u32>,
+    pub side: Side,
+}
+
+impl Session {
+    /// Where the user's marks of this session's sets are kept.
+    pub fn sides_key(&self) -> String {
+        sides_key(&self.workout_id, &self.template_id)
+    }
+
+    /// Marks each set with the side the user said, in the order logged.
+    pub fn mark_sides(&mut self, sides: &[Side]) {
+        for (set, side) in self.sets.iter_mut().zip(sides) {
+            set.side = *side;
+        }
+    }
+}
+
+pub fn sides_key(workout_id: &str, template_id: &str) -> String {
+    format!("{workout_id}:{template_id}")
 }
 
 /// The movement done once on one machine.

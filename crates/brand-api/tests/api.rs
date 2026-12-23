@@ -307,11 +307,32 @@ async fn gives_the_history_of_a_movement_machine_by_machine() {
     .mount(&test.hevy)
     .await;
 
+    let sides = test
+        .send_json(
+            "PUT",
+            "/api/sessions/w2/c-1/sides",
+            json!({ "sides": ["left", "both"] }),
+        )
+        .await;
+    assert_eq!(sides.status(), StatusCode::NO_CONTENT);
+    let setup = test
+        .send_json(
+            "PUT",
+            "/api/exercises/c-1/setup",
+            json!({ "fields": [{ "label": "Seat", "value": "4" }] }),
+        )
+        .await;
+    assert_eq!(setup.status(), StatusCode::NO_CONTENT);
+
     let response = test.get("/api/groups/chest%20press/history").await;
 
     assert_eq!(response.status(), StatusCode::OK);
     let body = json_body(response).await;
     assert_eq!(body["base"], "Chest Press");
+    assert_eq!(body["setups"]["c-1"][0]["value"], "4");
+    let last = body["sessions"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(last["sets"][0]["side"], "left");
+    assert_eq!(last["sets"][1]["side"], "both");
     let machines = body["machines"].as_array().unwrap();
     assert_eq!(machines.len(), 2);
     assert_eq!(machines[0]["template_id"], "c-1");

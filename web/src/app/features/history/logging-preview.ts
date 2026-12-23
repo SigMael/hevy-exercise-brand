@@ -17,7 +17,12 @@ import { machineLabel } from './machine-label';
     <div class="mock" aria-hidden="false">
       <div class="head">
         <strong>{{ exercise() }}</strong>
-        <span class="machine">{{ label() }} ▾</span>
+        <span class="pills">
+          @if (unilateral()) {
+            <span class="machine">{{ 'mode.unilateral' | t }}</span>
+          }
+          <span class="machine">{{ label() }} ▾</span>
+        </span>
       </div>
       <table>
         <thead>
@@ -32,7 +37,12 @@ import { machineLabel } from './machine-label';
           @for (set of previous()?.sets ?? []; track $index; let i = $index) {
             <tr>
               <td class="marker" [class.warmup]="markers()[i] === 'W'">{{ markers()[i] }}</td>
-              <td class="previous">{{ setText(set.weight_kg, set.reps) }}</td>
+              <td class="previous">
+                {{ setText(set.weight_kg, set.reps) }}
+                @if (set.side !== 'both') {
+                  <span class="side">{{ $any('sides.short.' + set.side) | t }}</span>
+                }
+              </td>
               <td class="empty"></td>
               <td class="empty"></td>
             </tr>
@@ -68,6 +78,14 @@ import { machineLabel } from './machine-label';
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 10px;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+    }
+    .side {
+      color: var(--text-secondary);
+      font-size: 12px;
     }
     .machine {
       padding: 4px 10px;
@@ -121,6 +139,8 @@ export class LoggingPreview {
   readonly exercise = input.required<string>();
   readonly machine = input.required<Machine>();
   /** The last session on this machine, if any. */
+  /** Sets done on one side: "previous" comes from those only. */
+  readonly unilateral = input(false);
   readonly previous = input.required<Session | null>();
 
   protected readonly markers = computed(() => setMarkers(this.previous()?.sets ?? []));

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 
 import { BrandPick } from './brand-pick';
-import { BrandChanges } from './models';
+import { BrandChanges, SetupField, Side } from './models';
 
 /** Writes to the brand-api. Reads go through `httpResource` in the pages. */
 @Injectable({ providedIn: 'root' })
@@ -59,6 +59,17 @@ export class Api {
     return pick.kind === 'new'
       ? this.createBrand(pick.name, templateIds)
       : forkJoin(templateIds.map((id) => this.applyPick(id, pick)));
+  }
+
+  /** How each set of one session was done, in the order logged. */
+  markSides(workoutId: string, templateId: string, sides: Side[]): Observable<void> {
+    const url = `api/sessions/${encodeURIComponent(workoutId)}/${encodeURIComponent(templateId)}/sides`;
+    return this.http.put<void>(url, { sides });
+  }
+
+  /** How a machine is set up; no field forgets it. */
+  setSetup(templateId: string, fields: SetupField[]): Observable<void> {
+    return this.http.put<void>(`api/exercises/${encodeURIComponent(templateId)}/setup`, { fields });
   }
 
   /** Stops suggesting `name` as a brand. */

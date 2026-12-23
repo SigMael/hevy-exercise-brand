@@ -68,7 +68,18 @@ export interface GroupHistory {
   sessions: Session[];
   /** Colour slot of each brand, by brand id. */
   colors: Record<string, number>;
+  /** How each machine is set up, by template id: only those filled in. */
+  setups: Record<string, SetupField[]>;
 }
+
+/** One setting of a machine: "Seat" "4". */
+export interface SetupField {
+  label: string;
+  value: string;
+}
+
+/** How a set was done, as the user marked it: both sides (default), each side, left, right. */
+export type Side = 'both' | 'each' | 'left' | 'right';
 
 export interface Machine {
   template_id: string;
@@ -106,6 +117,7 @@ export interface SetLine {
   set_type: string;
   weight_kg: number | null;
   reps: number | null;
+  side: Side;
 }
 
 /** `GET /api/brands`. */

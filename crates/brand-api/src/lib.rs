@@ -6,7 +6,9 @@
 //! - `GET /api/groups/{key}/history`: one duplicated movement's sessions, machine by machine.
 //! - `/api/brands` and `/api/exercises/{id}/brand`: the user's brands, their colours, and the
 //!   brand of each exercise (see `brands`).
-//! - `DELETE /api/me`: forgets the user (their tokens and brand settings).
+//! - `PUT /api/exercises/{id}/setup`, `PUT /api/sessions/{w}/{t}/sides`: machine setups and
+//!   sets done on one side, which Hevy does not record.
+//! - `DELETE /api/me`: forgets the user (their tokens and settings).
 //!
 //! Nothing is ever written to Hevy.
 
@@ -90,6 +92,11 @@ pub fn router(state: AppState) -> Router {
             patch(brands::change).delete(brands::remove),
         )
         .route("/api/suggestions/ignored", post(brands::ignore_suggestion))
+        .route("/api/exercises/{id}/setup", put(brands::set_setup))
+        .route(
+            "/api/sessions/{workout_id}/{template_id}/sides",
+            put(brands::mark_sides),
+        )
         .route(
             "/api/exercises/{id}/brand",
             put(brands::choose).delete(brands::unchoose),

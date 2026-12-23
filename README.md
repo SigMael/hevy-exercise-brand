@@ -22,6 +22,11 @@ of it, using the user's own data, read-only:
    by suggestions: words that come back in brackets or at the end of several custom titles and
    never in Hevy's built-in exercise titles.
 
+5. **Machine setup and one-side sets.** The exercise page keeps how each machine is set up
+   (seat, back rest, pads...), and the user marks sets done on one side (each side, left,
+   right): those get their own last, best, "previous" and chart, and the left/right balance.
+   Hevy records neither.
+
 Nothing is ever written to the user's Hevy account: it is a proposal of the feature, shown on
 real data.
 

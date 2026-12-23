@@ -4,6 +4,8 @@
 //! - `POST /api/brands`: creates a brand, optionally given to some exercises.
 //! - `PATCH /api/brands/{id}`, `DELETE /api/brands/{id}`: renames, recolours, forgets.
 //! - `POST /api/suggestions/ignored`: stops suggesting a word as a brand.
+//! - `PUT /api/exercises/{id}/setup`: how a machine is set up (seat, back rest...).
+//! - `PUT /api/sessions/{workout_id}/{template_id}/sides`: sets done on one side.
 //! - `PUT /api/exercises/{id}/brand`: the brand of one exercise, or none;
 //!   `DELETE` gives the title its say again.
 //!
@@ -17,7 +19,8 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use axum_extra::extract::SignedCookieJar;
 use brand_engine::{
-    BrandChanges, BrandChoice, Catalog, ExerciseTemplate, Settings, suggest_brands,
+    BrandChanges, BrandChoice, Catalog, ExerciseTemplate, Settings, SetupField, Side,
+    suggest_brands,
 };
 use serde::{Deserialize, Serialize};
 
@@ -310,6 +313,51 @@ pub async fn unchoose(
         let changed = settings.choices.contains_key(&template_id);
         settings.choose(&template_id, None, &catalog)?;
         Ok((changed, ()))
+    })
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Sides {
+    pub sides: Vec<Side>,
+}
+
+/// `PUT /api/sessions/{workout_id}/{template_id}/sides`: how each set of a session was done.
+pub async fn mark_sides(
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+    Path((workout_id, template_id)): Path<(String, String)>,
+    Json(sides): Json<Sides>,
+) -> Result<StatusCode, ApiError> {
+    let user_id = session_user(&jar)?;
+    check_template_id(&workout_id)?;
+    check_template_id(&template_id)?;
+    settings::update(&state, &user_id, |settings| {
+        settings.mark_sides(&workout_id, &template_id, sides.sides.clone())?;
+        Ok((true, ()))
+    })
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Setup {
+    pub fields: Vec<SetupField>,
+}
+
+/// `PUT /api/exercises/{id}/setup`: how a machine is set up.
+pub async fn set_setup(
+    State(state): State<AppState>,
+    jar: SignedCookieJar,
+    Path(template_id): Path<String>,
+    Json(setup): Json<Setup>,
+) -> Result<StatusCode, ApiError> {
+    let user_id = session_user(&jar)?;
+    check_template_id(&template_id)?;
+    settings::update(&state, &user_id, |settings| {
+        settings.set_setup(&template_id, setup.fields.clone())?;
+        Ok((true, ()))
     })
     .await?;
     Ok(StatusCode::NO_CONTENT)

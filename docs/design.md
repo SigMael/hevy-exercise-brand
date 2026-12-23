@@ -35,8 +35,9 @@ Sources: the Hevy developer portal and the community OpenAPI description used by
 The app writes nothing to Hevy: no notes, no merge, no new exercise. It presents, on the user's
 real data, what an exercise page could be in Hevy with the machine as a choice on the exercise.
 Exercises and histories are read when a page is opened and never stored. Kept per user: the
-OAuth tokens and the brand settings (brands created, spellings added, colour of each brand, and
-the brand chosen for some exercises, by template id, never a title). Both are deleted with
+OAuth tokens and the settings (brands created, spellings added, colour of each brand, the
+brand chosen for some exercises, machine setups by template id, and the side of each marked
+set by workout and template id: never a title nor a set's content). Both are deleted with
 "Disconnect and delete my data".
 
 ## User brands and colours
@@ -52,3 +53,10 @@ the brand chosen for some exercises, by template id, never a title). Both are de
 ## Privacy
 
 No exercise title or workout from a real account is committed: tests use made-up titles.
+
+## One-side sets
+
+Hevy has no field for a set done on one side, so the user marks them: both sides (default,
+never assumed otherwise), one side at a time, left or right. The exercise page then shows
+either view as if only those sets had been logged: loads on one side are not comparable to
+loads on both.
